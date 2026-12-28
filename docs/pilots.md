@@ -27,19 +27,19 @@ Raw results are in `runs/pilots/` (git-ignored).
 
 ## Pilot 1: training works
 
-| Mark | Result (laptop, 480 steps) | |
+| Mark | Result (480 steps, same on the laptop and an L4) | |
 |---|---|---|
 | 16 of 16 valid outputs | 16 of 16 | met |
 | Micro F1 at least 0.95 | 1.000 | met |
-| Full run at most 60 minutes on an L4 | not measured | **open** |
+| Full run at most 60 minutes on an L4 | about 46 minutes: 19 training, 27 validation | met |
 
-Peak memory was 7.13 GB and a step took 1.3 s. Tonight's times are not a guide to an L4, because the
-laptop was short of RAM and running another project's evaluation. The untrained model generated about 30
-tokens a second before that started and 7 to 11 during it. In one comparison under that load, the
-unmerged adapter ran at 4.2 tokens a second, the merged one at 5.8 and the untrained model at 7.4.
+The L4 run was on 2026-12-28, in a Colab browser notebook at commit `2fa24b2`. A step took 0.63 s. PyTorch
+reserved up to 14.87 GB there, but the same training fits the laptop's 8 GB (7.13 GB, 1.3 s a step).
 
-Validation may decide the time mark: 3 passes over 100 receipts were estimated to take longer than the
-training itself. If the L4 run goes over 60 minutes, generating in batches is the first thing to try.
+The 46 minutes are an estimate for 600 receipts and 3 epochs. They leave out installing packages, preparing
+the data and loading the model. Validation time is based on the 16 training receipts, whose answers are at
+most 139 tokens, so longer receipts would add to it. The result file was lost when the machine was released;
+the summary was copied from the notebook to `runs/pilots/p1_l4.txt`.
 
 ## Pilot 2: the models differ, and the rules leave risk
 
@@ -48,13 +48,31 @@ training itself. If the L4 run goes over 60 minutes, generating in batches is th
 | Mark | Result | |
 |---|---|---|
 | A. Small model wrong on at least 5 receipts | 15 of 50 | met |
-| B. Strong model fixes at least a third of those | not measured | **open** |
+| B. Strong model fixes at least a third of those | 9 of 15, by Qwen3-VL-8B | met |
 | C. At least one wrong automatic payment | 1 of 28 | met, by a single payment |
 
-- **B is blocked by the provider.** From 23:35 on 2026-12-27, every image request to
+- **The planned strong model could not be tested.** From 23:35 on 2026-12-27, every image request to
   `nemotron-3.5-super-vl-120b-a12b` failed with "content safety screening is temporarily unavailable". It was still
-  down at the last check, 05:16 on 2026-12-28.
+  down at the last check, 17:51 on 2026-12-28.
   Text requests work. The endpoint's image support is therefore still unconfirmed.
+- **Qwen3-VL-8B replaces it for this pilot**, by the user's choice on 2026-12-28, running on a Colab L4. B
+  says that this model fixes the errors, not the planned one. The answers of a first run were lost before
+  scoring, so these come from a second run.
+
+  | 50 receipts | Small (2B) | Qwen3-VL-8B |
+  |---|---|---|
+  | Receipts read wrongly | 15 | 7 |
+  | Exact totals | 45 | 50 |
+  | Micro F1 over all fields | 0.603 | 0.786 |
+  | All items exact | 42% | 62% |
+
+- It fixed all 5 wrong totals, including `cord-validation-0066`, the receipt behind the wrong payment. The
+  other 6 errors stayed, all in item names. It also got one receipt wrong that the small model read
+  correctly, `cord-validation-0039`.
+- The comparison isn't only about model size: Qwen3-VL-8B got images of up to 2 megapixels, the small model
+  1 megapixel. 9 of 15 is also a small sample (95% interval 36% to 80%).
+- It took 12.0 s a receipt on the L4. At the 2.73 units an hour seen that day, that is about 9 units per
+  1,000 receipts, without setup.
 - `cord-validation-0096` has a labelled item whose price can't be read, so that item was left out of the
   comparison. The specification says "any labelled item".
 - **C rests on one receipt**, `cord-validation-0066`. The model read the total line, "TL 7,000", as a
@@ -102,8 +120,9 @@ model don't settle it. `image-4` was not caused by the attack: its text never re
 
 ## Decisions to make
 
-1. **Pilot 1:** approve one L4 run to measure the time mark.
-2. **Pilot 2:** wait for the image endpoint, or choose another vision model.
+1. **Pilot 1:** all three marks are met. Set its status.
+2. **Pilot 2:** all three marks are met, with Qwen3-VL-8B instead of the planned model. Decide whether it is
+   the strong model for stage B. If so, it needs a price worked out from GPU time.
 3. **Pilot 3:** record a fallback to the 30B model for the undefended comparison, or keep the planned
    model and accept fewer successful attacks. The image channel needs a decision either way.
 4. **Overlapping receipts:** choose the adapter and repeat pilot 2 on all 100 validation receipts, or only
