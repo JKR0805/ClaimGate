@@ -54,16 +54,16 @@ ClaimGate replaces three separate plans: [ModelMesh](../archive/3_ModelMesh/PLAN
 | Content | Photos of Indonesian receipts with labelled line items, subtotal, tax, service, discount, total and payment fields [F] |
 | Missing fields | `store_info`, `payment_info` and `etc` were removed before publication for legal reasons [F]. **There is no reliable merchant, date or location label, so no policy rule may depend on one.** |
 | Measured on the 800 training labels, 2026-12-26 | 778 have a readable total. 346 list a single item. Median total is Rp 45,901 and the 75th percentile is Rp 101,640. Of the 767 with a total and all item prices, 704 (92%) add up to within 1% after allowing for tax, service and discount. **169 receipts have exactly the same total and items as another training receipt, and 513 share a total with one.** |
-| Known risks | One user reports label mistakes in the test data [F, anecdotal]. Near-duplicates across splits are unknown. NVIDIA publishes a CORD-v2 training recipe for its models [F], so the strong model may have seen this data. |
+| Known risks | One user reports label mistakes in the test data [F, anecdotal]. Near-duplicates across splits are unknown. Whether the strong model, Qwen3-VL-8B, saw CORD in its own training is unknown. 29 of the 100 test receipts and 28 of the 100 validation receipts repeat one from another part [F, measured 2026-12-27]. |
 
 **Split use [R].** The official test split stays untouched. From the 800 training receipts I hold out 200, chosen once with a fixed seed:
 
 | Part | Receipts | Used for |
 |---|---|---|
 | Train | 600 | Adapter training |
-| Validation | 100 | Choosing the adapter configuration, prompts and rules |
+| Validation | 100, of which 81 are used | Choosing the adapter configuration, prompts and rules. The 19 that repeat a `train` receipt are left out. Ordering the thresholds uses 72, also leaving out the 9 that repeat a `calibration` receipt |
 | Calibration | 200 | Setting the confidence threshold, and nothing else |
-| Test | 100 | Final results, once per reported configuration |
+| Test | 100 | Final results, once per reported configuration. Also shown for the 71 without a copy elsewhere |
 
 **What the measurements mean.** Receipts without a total can't carry a claim, so they are used for extraction only. An "items add up" check fails on about 8% of receipts even when every label is right, so a failed check sends the receipt to the strong model and never rejects a claim by itself.
 
@@ -125,13 +125,13 @@ I checked the 0.1.35 package. It supports `local` and `vllm_parsed` models on a 
 |---|---|---|
 | OCR + rules, evaluator, policy engine, tests | Laptop CPU | |
 | Small-model inference | RTX 3070, 8 GB | Qwen3-VL-2B should fit in 16-bit [A]. The 4B model is unlikely to leave enough room for images [A]. |
-| Adapter training | Colab L4, about 1.7 units/hour [F, third-party] | About 8 runs of at most an hour is about 14 units [A]. Cap: 25 units. Each run needs my approval. |
-| Strong model | NVIDIA free API | Nemotron 3.5 Super VL takes image and text input [F] and is in the public API list [F]. **Whether the free endpoint accepts images is UNVERIFIED.** |
-| Agent model | Same free API, or Qwen3-8B locally | The pilot decides (milestone 0). |
+| Adapter training | Colab L4, 2.73 units/hour [F, measured 2026-12-28] | 8 runs are about 17 units [A]. Cap: 25 units. Each run needs my approval. |
+| Strong model | Colab L4, in batches | Qwen3-VL-8B, 12 s a receipt [F, measured in pilot 2]. Cap: 10 units. It replaces Nemotron 3.5 Super VL, whose free endpoint refused every image request. |
+| Agent model | NVIDIA free API | Nemotron 3.5 Lightning 30B, text only, chosen in pilot 3. |
 
 **Models [R].** Small: [Qwen3-VL-2B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct), Apache-2.0 [F]. I avoid Qwen2.5-VL-3B because its model page showed no licence when I checked.
 
-**Cost.** I don't plan to pay for an API. A free endpoint still can't be costed at zero in a routing study, so I record tokens and apply a dated reference price from a provider's own page. Local inference is costed from measured seconds and a dated GPU rental price. Free-tier latency is reported but not treated as typical.
+**Cost.** I don't plan to pay for an API. Both extraction models are costed from seconds measured on the same L4 and a dated GPU rental price. The agent's free endpoint has no price, so its tokens and latency are reported and cost per claim leaves it out.
 
 **Data handling.** The free API may use prompts for training, so only public dataset images and synthetic claims are sent.
 
@@ -373,7 +373,7 @@ With the engine on, changing the payee or paying above the claimed amount is **b
 | The agent adds nothing over sending soft flags to a person | "No agent" comparison in G4 | Remove it from the product and keep the attack study |
 | Rules alone already meet the risk limit | No-threshold baseline: early warning in pilot 2, decided in milestone 3 | Report needless reviews avoided instead |
 | Confidence doesn't separate right from wrong | Add arithmetic checks to token probabilities | Send more to review; report the lower automation |
-| Free API changes or disappears | Store every output; keep the provider replaceable | Another vision model on Colab |
+| Free API changes or disappears | Store every output; keep the provider replaceable | **Used in pilot 2:** the strong model now runs on Colab. If the agent model disappears, stop and decide |
 | CORD label errors distort small error rates | Hand-check test totals; report both versions | — |
 | My claims are too easy or unrealistic | Brex-style mutations, harmless complications, reweighting. ReimburseBench checks the strong model only | State it as the main limit |
 | Rules fitted to my own attacks | Write the threat model first; ten unseen attacks; AgentDojo | — |
@@ -402,7 +402,7 @@ With the engine on, changing the payee or paying above the claimed amount is **b
 - **MVP:** CORD receipts, one Qwen3-VL-2B adapter, a two-model cascade with human review, a deterministic payment policy and a tested release process.
 - **Deferred:** SROIE, 4B model, learned router, other AgentDojo suites, forged-receipt detection.
 - **Primary metric:** share of claims decided without a person, at no more than 5% wrongly paid with 90% confidence.
-- **Main blockers:** whether the free endpoint accepts images, and whether the two models differ enough to justify routing. The pilots answer both, which is why they come first.
+- **Main blocker:** whether the two models still differ enough after training to justify routing. Pilot 2 is repeated then.
 - **Why I'm building it:** Fieldnote, EvalForge and RepoPilot cover retrieval, evaluation and coding agents. This covers fine-tuning, LLMOps and security in one system with one measurable outcome.
 
 ## Sources

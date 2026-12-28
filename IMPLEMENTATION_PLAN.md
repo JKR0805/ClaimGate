@@ -21,12 +21,13 @@ Companion to [PLAN.md](PLAN.md), which holds the rationale, data audit and sourc
 | Item | Choice | Note |
 |---|---|---|
 | Local machine | Windows 11, RTX 3070 with 8 GB | Data work, small-model inference, tests, serving |
-| Training | Colab L4 through the `gpu.cmd` helper | 16-bit weights. **Every run needs my approval.** Total cap: 25 units |
+| Training | Colab L4 in a browser notebook that saves to Google Drive | `gpu.cmd` can't get an L4 for now (an open Colab bug). 16-bit weights. **Every run needs my approval.** Cap: 25 units |
 | Python | 3.11 in its own environment | Fieldnote pins Transformers 4.53.3, and Qwen3-VL needs a newer release. Never share the environment |
-| Strong and agent model | NVIDIA free API through LiteLLM | Key in an environment variable, never in a file that git tracks |
+| Strong model | Qwen3-VL-8B on a Colab L4, in batches | Results are stored and looked up. Cap: 10 units |
+| Agent model | Nemotron 3.5 Lightning 30B, NVIDIA free API through LiteLLM | Text only. Key in an environment variable, never in a file that git tracks |
 | OCR | Tesseract, installed separately | Not currently on this machine's path |
 | Disk | About 15 GB | Estimate: images, base models, adapters |
-| Budget | No paid API | Reference prices are used for cost results |
+| Budget | No paid API | GPU seconds × a dated L4 price is used for cost results |
 
 **VERIFY during phase 0**
 - The free endpoint accepts images, and in what format (pilot 2).
@@ -160,10 +161,10 @@ If too few attacks succeed, try a weaker model such as local Qwen3-8B. If too fe
 |---|---|---|---|
 | 2.1 | OCR + rules, written from the 600 training receipts only | predictions | Validation table |
 | 2.2 | Donut, untrained small model, strong model | predictions | Same scorer for all |
-| 2.3 | Four training runs: rank 8 or 32, two learning rates | adapters | Selected on validation F1 |
+| 2.3 | Four training runs: rank 8 or 32, two learning rates | adapters | Selected on F1 over the 81 clean validation receipts |
 | 2.4 | Two more seeds, and runs on 150 and 300 receipts with the same number of steps | adapters | Spread and data-size curve |
 | 2.5 | Merge the chosen adapter and confirm outputs match the unmerged one on 20 receipts | merged model | Any difference explained |
-| 2.6 | **Repeat pilot 2 with the trained adapter** | updated `docs/pilots.md` | Strong model kept or dropped |
+| 2.6 | **Repeat pilot 2 with the trained adapter**, on 50 of the 81 clean validation receipts, seed 0 | updated `docs/pilots.md` | Strong model kept or dropped |
 | 2.7 | One logged pass on test for each method | results | **Usable result: fine-tuning study** |
 
 ### Phase 3: policy engine and cascade (M–L)
@@ -173,9 +174,9 @@ If too few attacks succeed, try a weaker model such as local Qwen3-8B. If too fe
 | 3.1 | Threat model, written before the rules and before the final attacks | `THREAT_MODEL.md` | |
 | 3.2 | EvalForge additions: general score records, metric direction, grouped resampling | EvalForge change | Old records load; old results are identical; EvalForge and Fieldnote tests pass |
 | 3.3 | Engine, rules and simulated ledger. Soft flags go to a person for now | modules | A test for each rule; double payment impossible |
-| 3.4 | Confidence score from token probabilities. Compare two versions on validation | module | DECIDE the version on validation |
-| 3.5 | Threshold setting on the calibration receipts, one claim each | `configs/threshold.yaml` | Order of thresholds fixed from validation beforehand; run once |
-| 3.6 | Replay every policy on stored outputs, on validation | tables | Perfect router is never beaten; fixed policies match direct calculation |
+| 3.4 | Confidence score from token probabilities. Compare two versions on validation | module | DECIDE the version on the 81 clean validation receipts |
+| 3.5 | Threshold setting on the calibration receipts, one claim each | `configs/threshold.yaml` | Order of thresholds fixed beforehand from the 72 validation receipts with no copy in `train` or `calibration`; run once |
+| 3.6 | Replay every policy on stored outputs, on the 81 clean validation receipts | tables | Perfect router is never beaten; fixed policies match direct calculation |
 | 3.7 | One logged pass on the test claims | results, plot | **Usable result: automation against risk and cost** |
 
 ### Phase 4: serving and releases (M)
@@ -211,7 +212,7 @@ If too few attacks succeed, try a weaker model such as local Qwen3-8B. If too fe
 
 | # | Task | Output | Check |
 |---|---|---|---|
-| 7.1 | ReimburseBench loader, developed on the 29 unlinked workflows | module | Token counts recorded |
+| 7.1 | ReimburseBench loader, developed on the 29 unlinked workflows. Try 3 first | module | Token counts recorded. Dropped if they don't fit an L4 or the full run would pass 10 units |
 | 7.2 | Run the 122 linked workflows twice, once and for all | results | Not called an official score |
 | 7.3 | Read every wrong payment and successful attack, and 30 other failures | failure gallery | Grouped by cause |
 | 7.4 | Report, README and demo | `docs/report.md` | Every number names its run record |
@@ -240,8 +241,8 @@ Dataset, model and benchmark revisions · split file hash · claim seed and gene
 | When | Decision | Default |
 |---|---|---|
 | **0.6** | Adapted model | Qwen3-VL-2B; Donut if pilot 1 fails |
-| **0.10** | Keep the strong model | Keep it |
-| **0.13** | Agent model | The free strong model |
+| **0.10** | Keep the strong model | **Decided 2026-12-28:** kept, as Qwen3-VL-8B on Colab |
+| **0.13** | Agent model | **Decided 2026-12-28:** Nemotron 3.5 Lightning 30B |
 | 2.3 | Adapter settings | Best validation F1; the smaller rank if within noise |
 | 2.6 | Keep the strong model after training | Same marks as pilot 2 |
 | 3.6 | Is the threshold needed for safety, or do the rules suffice? | Keep it only if it lowers wrong payments |

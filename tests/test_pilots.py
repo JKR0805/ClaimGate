@@ -38,11 +38,15 @@ def test_finished_allows(tmp_path: Path) -> None:
     )
 
 
-@pytest.mark.parametrize("path", [p for _, _, p in STAGE_B], ids=" ".join)
+BUILT = [("data", "audit"), ("data", "claims")]
+
+
+@pytest.mark.parametrize("path", [*(p for _, _, p in STAGE_B), *BUILT], ids=" ".join)
 def test_every_stage_b_command_is_blocked(
     path: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pending = write(tmp_path / "p.yaml", "{status: pass}", "{status: pass}", "{status: pending}")
     monkeypatch.setattr(settings, "PILOTS_PATH", pending)
-    result = CliRunner().invoke(app, [*path, "--part", "test"])
+    extra = [] if path == ("data", "audit") else ["--part", "test"]
+    result = CliRunner().invoke(app, [*path, *extra])
     assert result.exit_code == 3

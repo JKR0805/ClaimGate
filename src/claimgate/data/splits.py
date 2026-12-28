@@ -6,15 +6,24 @@ import random
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from claimgate import settings
 from claimgate.data.cord import CordRow, index_path
-from claimgate.data.dedup import groups, near_pairs, same_contents_pairs
+from claimgate.data.dedup import (
+    NEAR_DISTANCE,
+    contents,
+    distance,
+    groups,
+    near_pairs,
+    same_contents_pairs,
+)
 from claimgate.errors import SplitError
 from claimgate.schema import Example, Model, Part
 
 CALIBRATION_SIZE = 200
+
+Clean = Literal["train", "all"]
 
 
 class Splits(Model):
@@ -112,12 +121,68 @@ def load_splits(path: Path | None = None) -> Splits:
     return splits
 
 
-def load(part: Part, purpose: str | None = None) -> list[Example]:
-    """Receipts of one part, in the order fixed by the split file."""
+class ValidationRepeats(Model):
+    """Validation receipts with a copy among the training receipts, and why each counts as one."""
+
+    splits_hash: str
+    train: dict[str, str]
+    calibration: dict[str, str]
+
+
+def _repeats(rows: Sequence[Example], others: Sequence[Example]) -> dict[str, str]:
+    found = {}
+    for row in rows:
+        key = contents(row.target)
+        for other in others:
+            if key is not None and key == contents(other.target):
+                found[row.receipt_id] = f"same contents as {other.receipt_id}"
+                break
+            if distance(row.phash, other.phash) <= NEAR_DISTANCE:
+                found[row.receipt_id] = f"same photo as {other.receipt_id}"
+                break
+    return found
+
+
+def make_validation_clean() -> ValidationRepeats:
+    """Write data/validation_clean.json once."""
+    path = settings.VALIDATION_CLEAN_PATH
+    if path.exists():
+        raise SplitError(f"{path.name} already exists and is never overwritten.")
+    validation = load("validation")
+    result = ValidationRepeats(
+        splits_hash=load_splits().hash,
+        train=_repeats(validation, load("train")),
+        calibration=_repeats(validation, load("calibration")),
+    )
+    path.write_text(json.dumps(result.model_dump(), indent=1) + "\n", encoding="utf-8")
+    return result
+
+
+def _excluded(clean: Clean, splits: Splits) -> set[str]:
+    path = settings.VALIDATION_CLEAN_PATH
+    if not path.is_file():
+        raise SplitError(f"{path.name} is missing. Run `claimgate data split` first.")
+    repeats = ValidationRepeats.model_validate_json(path.read_text(encoding="utf-8"))
+    if repeats.splits_hash != splits.hash:
+        raise SplitError(f"{path.name} belongs to another split.")
+    return set(repeats.train) | (set(repeats.calibration) if clean == "all" else set())
+
+
+def load(part: Part, purpose: str | None = None, clean: Clean | None = None) -> list[Example]:
+    """Receipts of one part, in the order fixed by the split file.
+
+    `clean` is for validation: "train" leaves out receipts with a copy in train, and "all"
+    also those with a copy in calibration.
+    """
+    if clean is not None and part != "validation":
+        raise SplitError("Only validation has a clean version.")
     if part == "test":
         _log_test_access(purpose)
     splits = load_splits()
     ids: list[str] = getattr(splits, part)
+    if clean is not None:
+        excluded = _excluded(clean, splits)
+        ids = [i for i in ids if i not in excluded]
     official = "train" if part in ("train", "calibration") else part
     by_id = {r.receipt_id: r for r in _rows(official)}
     return [

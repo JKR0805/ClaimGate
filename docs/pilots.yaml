@@ -1,3 +1,3 @@
-pilot_1_training: {status: pending, date: null, measured: {}, choice: null}
-pilot_2_models:   {status: pending, date: null, measured: {}, choice: null}
-pilot_3_attacks:  {status: pending, date: null, measured: {}, choice: null}
+pilot_1_training: {status: pass, date: 2026-12-28, measured: {}, choice: null}
+pilot_2_models:   {status: fallback, date: 2026-12-28, measured: {}, choice: Qwen3-VL-8B on a Colab L4}
+pilot_3_attacks:  {status: fallback, date: 2026-12-28, measured: {}, choice: Nemotron 3.5 Lightning 30B as the agent}

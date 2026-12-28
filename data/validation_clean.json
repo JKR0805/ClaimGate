@@ -1,0 +1,35 @@
+{
+ "splits_hash": "99534ef094e72256dbf0925834a2bdc1b90316c65966ec0629c119bd78048cd8",
+ "train": {
+  "cord-validation-0004": "same contents as cord-train-0155",
+  "cord-validation-0006": "same contents as cord-train-0221",
+  "cord-validation-0012": "same contents as cord-train-0247",
+  "cord-validation-0027": "same contents as cord-train-0663",
+  "cord-validation-0028": "same contents as cord-train-0283",
+  "cord-validation-0030": "same photo as cord-train-0234",
+  "cord-validation-0031": "same contents as cord-train-0189",
+  "cord-validation-0044": "same contents as cord-train-0663",
+  "cord-validation-0047": "same contents as cord-train-0755",
+  "cord-validation-0051": "same contents as cord-train-0085",
+  "cord-validation-0053": "same contents as cord-train-0084",
+  "cord-validation-0058": "same contents as cord-train-0765",
+  "cord-validation-0065": "same contents as cord-train-0056",
+  "cord-validation-0067": "same contents as cord-train-0489",
+  "cord-validation-0073": "same contents as cord-train-0506",
+  "cord-validation-0085": "same contents as cord-train-0183",
+  "cord-validation-0086": "same contents as cord-train-0384",
+  "cord-validation-0096": "same photo as cord-train-0627",
+  "cord-validation-0097": "same contents as cord-train-0483"
+ },
+ "calibration": {
+  "cord-validation-0016": "same contents as cord-train-0127",
+  "cord-validation-0032": "same contents as cord-train-0620",
+  "cord-validation-0035": "same contents as cord-train-0015",
+  "cord-validation-0036": "same contents as cord-train-0353",
+  "cord-validation-0038": "same contents as cord-train-0127",
+  "cord-validation-0045": "same contents as cord-train-0325",
+  "cord-validation-0077": "same contents as cord-train-0396",
+  "cord-validation-0089": "same photo as cord-train-0733",
+  "cord-validation-0098": "same contents as cord-train-0420"
+ }
+}

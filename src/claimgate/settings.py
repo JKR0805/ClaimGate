@@ -6,6 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA_CACHE = ROOT / "data_cache"
 SPLITS_PATH = ROOT / "data" / "splits.json"
+VALIDATION_CLEAN_PATH = ROOT / "data" / "validation_clean.json"
+CLAIMS_DIR = ROOT / "data" / "claims"
 TEST_LOG = ROOT / "results" / "test_access.log"
 PILOTS_PATH = ROOT / "docs" / "pilots.yaml"
 PILOT_RUNS = ROOT / "runs" / "pilots"

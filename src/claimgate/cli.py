@@ -1,12 +1,14 @@
 """Command line. Every stage B command checks the pilots before anything else."""
 
 from collections.abc import Callable
+from typing import Annotated, cast
 
 import typer
 
 from claimgate import settings
 from claimgate.errors import PilotsNotDone
 from claimgate.pilots import pilot_problems, require_pilots
+from claimgate.schema import Part
 
 app = typer.Typer(no_args_is_help=True, help="ClaimGate")
 data_app = typer.Typer(no_args_is_help=True, help="Dataset commands")
@@ -19,8 +21,6 @@ app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
 STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (data_app, "audit", ("data", "audit")),
-    (data_app, "claims", ("data", "claims")),
     (app, "extract", ("extract",)),
     (app, "score", ("score",)),
     (app, "train", ("train",)),
@@ -83,10 +83,43 @@ def data_prepare() -> None:
 
 @data_app.command("split")
 def data_split() -> None:
-    """Write data/splits.json once."""
-    from claimgate.data.splits import make_splits
+    """Write data/splits.json and data/validation_clean.json, once each."""
+    from claimgate.data.splits import make_splits, make_validation_clean
 
-    typer.echo(make_splits(seed=0).summary())
+    if not settings.SPLITS_PATH.exists():
+        typer.echo(make_splits(seed=0).summary())
+    repeats = make_validation_clean()
+    typer.echo(
+        f"validation receipts with a copy: {len(repeats.train)} in train, "
+        f"{len(repeats.calibration)} in calibration"
+    )
+
+
+@data_app.command("audit")
+def data_audit() -> None:
+    """Measure the labels of the official training and validation receipts."""
+    _gate()
+    from claimgate.data.audit import write_audit
+
+    typer.echo(f"wrote {write_audit()}")
+
+
+@data_app.command("claims")
+def data_claims(
+    part: Annotated[str, typer.Option(help="train, calibration, validation or test")],
+    purpose: Annotated[str | None, typer.Option(help="needed for test")] = None,
+) -> None:
+    """Write the claims of one part, and their truth in a separate file."""
+    _gate()
+    from claimgate.data.claims import generate, write_claims
+    from claimgate.data.splits import load
+
+    if part not in ("train", "calibration", "validation", "test"):
+        raise typer.BadParameter(f"unknown part {part!r}")
+    examples = load(cast(Part, part), purpose, clean="train" if part == "validation" else None)
+    claims = generate(examples, seed=0)
+    write_claims(claims, settings.CLAIMS_DIR, part)
+    typer.echo(f"{len(claims)} claims from {len(examples)} receipts")
 
 
 if __name__ == "__main__":

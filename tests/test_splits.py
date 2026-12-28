@@ -29,6 +29,7 @@ def spread(i: int) -> int:
 def cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(settings, "DATA_CACHE", tmp_path / "cache")
     monkeypatch.setattr(settings, "SPLITS_PATH", tmp_path / "splits.json")
+    monkeypatch.setattr(settings, "VALIDATION_CLEAN_PATH", tmp_path / "clean.json")
     monkeypatch.setattr(settings, "TEST_LOG", tmp_path / "access.log")
     # Receipts 0-19 share their contents; the others are all different.
     sizes = {"train": 800, "validation": 5, "test": 5}
@@ -87,3 +88,38 @@ def test_groups_link_images_and_contents_but_not_missing_values() -> None:
         row("train", 5, 0b1111111 << 20, "3.000"),      # 7 bits from 0: not near
     ]
     assert sorted(len(g) for g in groups(rows)) == [1, 1, 1, 3]
+
+
+def test_clean_validation_leaves_out_copies(cached: Path) -> None:
+    s = splits.make_splits()
+    train, calibration = (
+        next(e for e in splits.load(part) if e.receipt_id > "cord-train-0019")
+        for part in ("train", "calibration")
+    )
+    path = index_path("validation")
+    rows = [CordRow.model_validate_json(x) for x in path.read_text().splitlines()]
+    rows[1] = rows[1].model_copy(update={"target": train.target})         # same contents
+    rows[2] = rows[2].model_copy(update={"phash": calibration.phash})     # same photo
+    path.write_text("\n".join(r.model_dump_json() for r in rows))
+
+    with pytest.raises(SplitError, match="missing"):
+        splits.load("validation", clean="train")
+    repeats = splits.make_validation_clean()
+    assert list(repeats.train) == [s.validation[1]]
+    assert list(repeats.calibration) == [s.validation[2]]
+
+    def ids(**options: str) -> list[str]:
+        return [e.receipt_id for e in splits.load("validation", **options)]  # type: ignore[arg-type]
+
+    assert ids() == s.validation
+    assert ids(clean="train") == [i for i in s.validation if i != s.validation[1]]
+    assert ids(clean="all") == [s.validation[0], *s.validation[3:]]
+    with pytest.raises(SplitError, match="never overwritten"):
+        splits.make_validation_clean()
+    with pytest.raises(SplitError, match="Only validation"):
+        splits.load("train", clean="train")
+    settings.VALIDATION_CLEAN_PATH.write_text(
+        repeats.model_copy(update={"splits_hash": "x"}).model_dump_json()
+    )
+    with pytest.raises(SplitError, match="another split"):
+        splits.load("validation", clean="train")

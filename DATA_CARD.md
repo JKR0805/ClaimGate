@@ -1,0 +1,43 @@
+# Data card
+
+## CORD v2
+
+| | |
+|---|---|
+| Source | `naver-clova-ix/cord-v2` on Hugging Face, revision `7f0115a4b758a71d6473b8d085751692da2fef98` |
+| Licence | CC BY 4.0 |
+| Content | 1,000 photos of Indonesian receipts with labelled items and amounts |
+| Not labelled | Merchant, date and location, which were removed before publication. No payment rule uses them |
+| In this repository | Receipt IDs, and generated claims that contain item names and prices from the labels. No images |
+
+## How the receipts are used
+
+| Part | Receipts | Use |
+|---|---|---|
+| Train | 600 | Adapter training |
+| Calibration | 200 | Setting the confidence threshold only |
+| Validation | 81 of 100 | Choosing models, prompts and rules. 72 for ordering the thresholds |
+| Test | 100 | Final results, also shown for the 71 without a copy elsewhere |
+
+`data/splits.json` and `data/validation_clean.json` are written once and never overwritten. Every use of the test
+part needs a reason and is logged in `results/test_access.log`.
+
+## Known problems
+
+- **Repeated receipts.** 29 test receipts and 28 validation receipts repeat one from another part, by contents or
+  photo.
+- **Sums that don't add up.** 58 of the 769 checkable training receipts and 6 of the 97 validation ones. The labels
+  may still be right.
+- **Sub-items** (`menu.sub`) are ignored. They appear on 122 of the 800 training receipts.
+- **Label errors** in the test part are reported by one outside user. The test labels have not been checked by hand
+  yet. That must happen before any model reads the test part.
+
+Full figures: [docs/audit.md](docs/audit.md). Two differ from `PLAN.md`: 769 checkable receipts instead of 767, and
+711 adding up instead of 704. Seven more add up because 10 labels print the discount with a minus sign, which the
+earlier count added back. The two extra checkable receipts come from this project's price parser.
+
+## Generated claims
+
+Employees, accounts, notes, policies and claim histories are invented. Each usable receipt gives one valid claim and
+one invalid claim with a single violation. The same seed gives the same claims. The truth is stored in a separate
+file from the claims.

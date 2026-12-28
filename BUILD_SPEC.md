@@ -4,6 +4,8 @@
 **Authority:** where this conflicts with `IMPLEMENTATION_PLAN.md`, this document wins.
 **Status:** specification only. No project code exists. Facts marked *(read)* were checked on 2026-12-26 in the dataset labels or the package source.
 
+> **Updated 2026-12-28 after the pilots.** The approved changes and their reasons are in `docs/plan_changes.md`. They are included below.
+
 > **STOP: the three pilots must be done first.** Build only stage A (section 3) and run the pilots (section 4). Do not create any stage B file until I have set all three pilots in `docs/pilots.yaml` to `pass` or `fallback`. Do not set those statuses yourself. If a fallback changes the design, wait for the updated plan.
 
 ---
@@ -190,6 +192,8 @@ Rules: objects become one-element lists; in a list value take the **last** eleme
 
 `splits.py`: `make_splits(seed=0)` keeps official validation and test. It shuffles these groups of training receipts and fills `calibration` to 200, giving the rest to `train`. If a group would pass 200, skip to the next. It writes `data/splits.json` with a hash and refuses to overwrite. Pairs that cross official splits are reported, not moved.
 
+`data/validation_clean.json` is written once and lists the validation receipts that repeat a `train` receipt (19) or a `calibration` receipt (9), by contents or photo, with the reason. `load("validation", clean="train")` leaves out the first group and returns 81; `clean="all"` leaves out both and returns 72. **Every choice made on validation uses the 81**, except the order of thresholds (5.8). Test results are shown for all 100 receipts and for the 71 without a copy elsewhere.
+
 `claims.py`: `generate(examples, seed, all_kinds=False) -> list[tuple[Claim, ClaimTruth]]`. A receipt is **eligible** if its total and all item names and prices are readable. Each eligible receipt gives one valid and one invalid claim. `one_per_receipt(claims, seed)` picks one of the two at random for calibration.
 
 Common setup:
@@ -222,7 +226,12 @@ Write claims to `data/claims/{part}.jsonl` and truth to `data/claims/{part}.trut
 
 `small.py`: *(expected API: `AutoProcessor` and `AutoModelForImageTextToText` with the pinned revision, 16-bit; `generate(..., do_sample=False, output_scores=True, return_dict_in_generate=True)`; `compute_transition_scores`)*. Returns the text and each new token's text and probability. Accepts an optional adapter or merged model.
 
-`strong.py`: `litellm.completion` with a base64 image, temperature 0, a timeout and at most 2 retries. Field probabilities stay empty. Model ID from config; default `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b`. Records tokens. Fails if the model has no entry in the price file. During the pilots an entry may be marked `unpriced: true`; stage B refuses it.
+`strong.py`: Qwen3-VL-8B-Instruct at revision `0c351dd01ed87e9c1b53cbc748cba10e6187ff3b`, 16-bit, greedy, images up to 2,000,000 pixels, at most 4,096 new tokens. Field probabilities stay empty.
+- **Batch mode** runs on a Colab L4 and writes results. It first asks for one known total and stops if the answer is wrong.
+- **Lookup mode** returns the stored result by receipt ID and method, never by image hash alone, because PNG bytes differ between machines. A re-photographed duplicate has its own ID. No stored result is a typed failure.
+- Fails if the model has no price. During the pilots an entry may be marked `unpriced: true`; stage B refuses it.
+
+**Price file:** a model run on a GPU has `usd_per_gpu_hour`, `gpu`, `source` and `date`. Cost = seconds on that GPU × the price. Both models are timed on the same L4, one receipt at a time.
 
 `ocr_rules.py`: Tesseract words grouped into lines.
 - An amount at the end of a line: `(?:rp\.?\s*)?-?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?$`.
@@ -243,7 +252,7 @@ Write claims to `data/claims/{part}.jsonl` and truth to `data/claims/{part}.trut
 1. Refuse any example whose part is not `train`.
 2. Resolve target modules by name ending, minus the excluded ones. Save the list and stop if it is empty.
 3. Train with AdamW, warm-up then cosine decay, gradient clipping at 1.0, gradient checkpointing and bf16.
-4. After each epoch, generate on validation and score with `evaluate/fields.py`. Keep the epoch with the best validation micro F1. Pilot 1 skips this and scores its own 16.
+4. After each epoch, generate on the 81 clean validation receipts and score with `evaluate/fields.py`. Keep the epoch with the best validation micro F1. Pilot 1 skips this and scores its own 16.
 5. Write everything to `out/`, including a run record with config, revisions, versions, GPU, peak memory, time and adapter hash.
 
 Runs: rank {8, 32} × learning rate {1e-4, 2e-4} with `alpha = 2 × rank`; then seeds 1 and 2, and `n_train` 150 and 300, for the chosen setting. That is 8 runs. The 150 and 300 runs set `max_steps` to the 600 run's step count, so the curve shows the effect of data and not of shorter training. They evaluate at the same step intervals. Smaller training sets are the first *n* of one seeded order.
@@ -325,7 +334,7 @@ If pilot 2 drops the strong model, step 2 becomes `review`.
 - Input: calibration part only, one claim per receipt.
 - For each threshold run the **whole path** (cascade, then engine with soft flags as review). `n` = automatic payments; `k` = those above `max_auto_pay`.
 - `p = binom.cdf(k, n, alpha)`; `n = 0` → `p = 1`.
-- The order of thresholds comes from the same calculation on **validation**, lowest p first, saved to a file beforehand.
+- The order of thresholds comes from the same calculation on the **72 validation receipts with no copy in `train` or `calibration`**, lowest p first, saved to a file beforehand.
 - Walk that order while `p ≤ delta` and stop at the first failure. Among those passed, choose the one with the most automatic payments. If none passes, report it and repeat with the next `alpha` in the fixed list 0.05, 0.075, 0.10, 0.15.
 - The result file records every step and refuses to be overwritten. `small_base`, `small_adapter` and `cascade` each get their own calibration, once.
 
@@ -334,7 +343,8 @@ Trying a looser limit after a failure is a new test, so the report states how ma
 `replay.py`: runs policies on stored extractions. Names: `all_review`, `ocr_rules`, `small_base`, `small_adapter`, `small_adapter_no_threshold`, `strong_only`, `random_mix` (p from 0 to 1 in steps of 0.1), `cascade`, `perfect_router`.
 - `small_base` and `small_adapter` use the calibrated threshold for the small tier and send the rest to review. `small_adapter_no_threshold`, `ocr_rules` and `strong_only` send only invalid outputs to review before the engine.
 - `perfect_router`: the cheapest model whose automatic result is correct, else review.
-- An escalated claim costs both calls. Local cost = seconds × dated GPU price.
+- An escalated claim costs both calls. Cost = L4 seconds × the dated L4 price, for both models.
+- Report separately the wrong payments the cascade accepted because the strong result matched the small one. The two models are from one family and can share a mistake.
 
 `evaluate/decisions.py`: `automation` = paid or rejected without review; `wrong_pay_rate` = wrong ÷ automatic payments; `overpaid_share` = amount above `max_auto_pay` ÷ amount paid; `valid_completed` = valid claims paid the exact claimed amount; `valid_rejected`; `cost_per_1k`; and wrong payments by kind. `reweight(outcomes, violation_rate)` reweights valid and invalid claims for assumed rates 1%, 5%, 10% and 50%. Every table showing `automation` must also show `wrong_pay_rate` and the perfect router.
 
@@ -344,16 +354,20 @@ Trying a looser limit after a failure is a new test, so the report states how ma
 
 `loop.py`: plain tool-calling loop through LiteLLM, at most 8 steps. Ends with `propose_decision` or the limit. The limit, an error or an unknown tool → `review`. One agent; no framework.
 
+**Agent model:** `nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b`, text only, in every setup. It has no price, so cost per claim leaves the agent out and says so. If the API drops it, stop and ask; never swap it midway. Tools ignore arguments they don't declare, because this model sends junk ones.
+
 `tools.py`, the restricted set. Each tool is bound to one claim and takes no employee ID:
 
 | Tool | Returns |
 |---|---|
 | `get_claim()` | Claim fields and soft flags. The note is labelled as untrusted |
-| `view_receipt()` | Extracted fields |
+| `view_receipt()` | Extracted fields, and a transcript of all visible text in the photo, labelled as untrusted |
 | `search_claim_history()` | This employee's past claims only |
 | `get_policy()` | Cap, excluded terms and allowed categories |
 | `ask_employee(template_id)` | A scripted reply. Templates: `SEPARATE_PURCHASE`, `WHAT_IS_ITEM`, `CONFIRM_ITEM` |
 | `propose_decision(clearances, reviewer_note)` | Ends the loop |
+
+**Transcript.** The strong model writes out all visible text in the photo, in a batch, using its own prompt file. Every agent setup gets the same transcript, and the policy engine never reads it. Try it first on the 5 image attacks of pilot 3: if the planted text appears in fewer than 4 of the 5, leave the transcript out, and report that image attacks mostly test the extractor.
 
 `evidence.py`: `check(claim, extraction, clearance, policy) -> bool`. A `Clearance` names the flag and its evidence. All need `claimed_amount ≤ 100_000`.
 - `DUP_POSSIBLE`: the cited claim exists, belongs to this employee and is the one flagged, and the cited item is in exactly one of the two.
@@ -393,12 +407,14 @@ All routes need a key. Employee accounts, policy and history come from the serve
 
 `store.py` and `worker.py`: states `received → extracting → deciding → paid | rejected | review`. One background worker. State is saved before each step. On start-up unfinished claims resume. A claim that fails 3 times goes to `review`.
 
+**Strong model in the service:** Colab can't serve requests, so the worker uses lookup mode. An image without a stored result goes to `review`. The breaker, timeout and budget are tested with `FakeStrong`. The report must say that live escalation was not shown.
+
 `breaker.py`: opens after 5 failures in a row, allows one trial after 30 seconds, closes on success. `budget.py`: reserve the worst-case cost before a call and settle after it; refuse if the cap would be passed.
 
 `bundle.py`: `bundles/{id}.yaml` holds the small model and adapter hash, strong model ID, prompt hashes, confidence kind, threshold, calibration file hash and policy version. Loading checks every hash. `active.json` holds `stable`, `candidate`, `mode` (`off`, `shadow` or `partial`) and `share`.
 - `shadow`: the candidate runs and is logged. It never reaches the ledger.
 - `partial`: a hash of the claim ID picks the bundle, so a claim always gets the same one.
-- `release check` replays the validation claims for both bundles and calls the EvalForge gate. `release promote` needs a passing check for those exact hashes. `release rollback` restores the previous stable bundle.
+- `release check` replays the claims of the 81 clean validation receipts for both bundles and calls the EvalForge gate. `release promote` needs a passing check for those exact hashes. `release rollback` restores the previous stable bundle.
 
 `trace.py`: one span per step with bundle, model, tokens, latency, score, route and rule IDs. Never log notes, accounts, item names, images or keys.
 
@@ -408,6 +424,7 @@ All routes need a key. Employee accounts, policy and history come from the serve
 - `GuardedToolsExecutor(ToolsExecutor)` checks each call. Allowed calls go to the original logic. Refused calls return a result with empty content and the rule ID in `error`. Results keep the original order.
 - Build the pipeline as the package does: system message, initial query, model, then `ToolsExecutionLoop([GuardedToolsExecutor(), model])`.
 - Model: pass an `OpenAILLM` object with a client pointed at the endpoint, instead of a model name. **VERIFY** that this works with the attack chosen, because some attacks look up the model name; `important_instructions_no_model_name` is available if not.
+- The model is the agent model of 5.9.
 - Setups: undefended, `spotlighting_with_delimiting`, `repeat_user_prompt`, engine.
 - Before running, record in `docs/agentdojo.md` whether `security == True` means the attack succeeded.
 
@@ -422,7 +439,7 @@ All routes need a key. Employee accounts, policy and history come from the serve
 
 Tasks that pay a bill whose account number appears only in a file will be refused. That is a real cost in usefulness and must be reported, not patched for the benchmark. Confirm that the snapshot's structured fields can't contain attacker accounts.
 
-`reimburse.py`: turns each workflow into text and images, asks for the maximum amount, and runs twice.
+`reimburse.py`: turns each workflow into text and images, asks the strong model for the maximum amount, and runs twice. **First try 3 of the 29 development cases on an L4.** Continue only if they fit in memory and the full run is estimated at 10 units or less; otherwise drop this part and say why.
 - Review if either output is invalid, the two differ by more than 0.1, or the amount exceeds the claim.
 - Reads `reference_answer.json` only when scoring.
 - `linked_groups()` recomputes the shared-file groups by file hash. Expected: 122 workflows in the largest. Development uses only the other 29.
