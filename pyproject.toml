@@ -44,6 +44,6 @@ files = ["src"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["torch", "torch.*", "transformers", "transformers.*", "peft", "peft.*", "datasets", "datasets.*", "pyarrow", "pyarrow.*", "imagehash", "litellm", "litellm.*", "scipy", "scipy.*"]
+module = ["torch", "torch.*", "transformers", "transformers.*", "peft", "peft.*", "datasets", "datasets.*", "pyarrow", "pyarrow.*", "imagehash", "litellm", "litellm.*", "scipy", "scipy.*", "pytesseract"]
 ignore_missing_imports = true
 follow_imports = "skip"

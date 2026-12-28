@@ -1,6 +1,7 @@
 """Command line. Every stage B command checks the pilots before anything else."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Annotated, cast
 
 import typer
@@ -21,10 +22,6 @@ app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
 STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (app, "extract", ("extract",)),
-    (app, "score", ("score",)),
-    (app, "train", ("train",)),
-    (app, "merge", ("merge",)),
     (app, "calibrate", ("calibrate",)),
     (app, "replay", ("replay",)),
     (app, "serve", ("serve",)),
@@ -114,12 +111,90 @@ def data_claims(
     from claimgate.data.claims import generate, write_claims
     from claimgate.data.splits import load
 
-    if part not in ("train", "calibration", "validation", "test"):
-        raise typer.BadParameter(f"unknown part {part!r}")
-    examples = load(cast(Part, part), purpose, clean="train" if part == "validation" else None)
+    examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
     claims = generate(examples, seed=0)
     write_claims(claims, settings.CLAIMS_DIR, part)
     typer.echo(f"{len(claims)} claims from {len(examples)} receipts")
+
+
+def _part(name: str) -> Part:
+    if name not in ("train", "calibration", "validation", "test"):
+        raise typer.BadParameter(f"unknown part {name!r}")
+    return cast(Part, name)
+
+
+PartOption = Annotated[str, typer.Option(help="train, calibration, validation or test")]
+PurposeOption = Annotated[str | None, typer.Option(help="needed for test")]
+MethodOption = Annotated[str, typer.Option(help="ocr_rules, donut, small_base or small_adapter")]
+
+
+@app.command()
+def extract(
+    method: MethodOption, part: PartOption, purpose: PurposeOption = None,
+    adapter: Annotated[Path | None, typer.Option(help="for small_adapter")] = None,
+    limit: Annotated[int | None, typer.Option(help="a short trial")] = None,
+) -> None:
+    """Read the receipts of one part. Finished receipts are kept, so it can be resumed."""
+    _gate()
+    from claimgate.data.splits import load
+    from claimgate.extract.base import ImageRef, run_all
+    from claimgate.extract.methods import build
+
+    # Validation keeps only receipts without a copy in train.
+    examples = load(_part(part), purpose, clean="train" if part == "validation" else None)[:limit]
+    extractor = build(method, adapter)
+    results = run_all(
+        extractor, [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in examples],
+        settings.EXTRACTIONS_DIR / f"{part}.jsonl",
+        lambda n, e: typer.echo(f"{n} {e.receipt_id} {e.failure} {e.latency_ms / 1000:.1f}s"),
+    )
+    typer.echo(f"{extractor.method}: {len(results)} receipts")
+
+
+@app.command()
+def score(part: PartOption, purpose: PurposeOption = None) -> None:
+    """Field scores of every stored method, with intervals that resample receipts."""
+    _gate()
+    from claimgate.data.splits import load
+    from claimgate.evaluate.table import method_table
+    from claimgate.extract.base import load_extractions
+
+    examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
+    stored = load_extractions(settings.EXTRACTIONS_DIR / f"{part}.jsonl")
+    typer.echo(method_table(examples, stored.values()))
+
+
+@app.command()
+def train(
+    config: Annotated[Path, typer.Option(help="a file in configs/")],
+    out: Annotated[Path, typer.Option()] = Path("out"),
+) -> None:
+    """Train an adapter. The best epoch is chosen on the 81 clean validation receipts."""
+    _gate()
+    from claimgate.data.splits import load
+    from claimgate.train.config import load_config
+    from claimgate.train.train import train as run
+
+    chosen = load_config(config)
+    _, _, record = run(
+        chosen, load("train"), load("validation", clean="train"), out / chosen.run_name,
+        lambda step, loss, seconds: typer.echo(f"step {step} loss {loss:.4f} {seconds:.1f}s"),
+    )
+    typer.echo(f"{chosen.run_name}: best step {record['best_step']} of {record['steps']}")
+
+
+@app.command()
+def merge(
+    adapter: Annotated[Path, typer.Option()], out: Annotated[Path, typer.Option()],
+    receipts: Annotated[int, typer.Option(help="how many outputs to compare")] = 20,
+) -> None:
+    """Merge an adapter into the model and compare outputs before and after."""
+    _gate()
+    from claimgate.data.splits import load
+    from claimgate.train.merge import merge_and_compare
+
+    differing = merge_and_compare(adapter, load("validation", clean="train")[:receipts], out)
+    typer.echo(f"{len(differing)} of {receipts} outputs differ: {', '.join(differing) or 'none'}")
 
 
 if __name__ == "__main__":
