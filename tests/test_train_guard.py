@@ -2,9 +2,10 @@ from pathlib import Path
 
 import pytest
 
+from claimgate import settings
 from claimgate.errors import TrainingGuardError
 from claimgate.schema import Example, Part, Receipt
-from claimgate.train.config import TrainConfig
+from claimgate.train.config import TrainConfig, load_config
 from claimgate.train.train import learning_rate_factor, resolve_targets, total_steps, train
 
 
@@ -40,3 +41,10 @@ def test_steps_and_schedule() -> None:
     assert learning_rate_factor(0, 100) == pytest.approx(0.2)
     assert learning_rate_factor(4, 100) == pytest.approx(1.0)
     assert learning_rate_factor(99, 100) < 0.01
+
+
+def test_search_configs() -> None:
+    found = {(c.lora_r, c.learning_rate) for path in sorted((settings.ROOT / "configs").glob("r*.yaml"))
+             if (c := load_config(path)) and c.run_name == path.stem and c.lora_alpha == 2 * c.lora_r
+             and c.image_max_pixels == 1_003_520 and total_steps(c, 600) == 114}
+    assert found == {(8, 1e-4), (8, 2e-4), (32, 1e-4), (32, 2e-4)}

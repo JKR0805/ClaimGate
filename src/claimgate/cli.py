@@ -168,6 +168,7 @@ def score(part: PartOption, purpose: PurposeOption = None) -> None:
 def train(
     config: Annotated[Path, typer.Option(help="a file in configs/")],
     out: Annotated[Path, typer.Option()] = Path("out"),
+    trial: Annotated[bool, typer.Option(help="2 steps and 3 validation receipts")] = False,
 ) -> None:
     """Train an adapter. The best epoch is chosen on the 81 clean validation receipts."""
     _gate()
@@ -176,8 +177,12 @@ def train(
     from claimgate.train.train import train as run
 
     chosen = load_config(config)
+    validation = load("validation", clean="train")
+    if trial:
+        chosen = chosen.model_copy(update={"run_name": f"trial_{chosen.run_name}", "max_steps": 2})
+        validation = validation[:3]
     _, _, record = run(
-        chosen, load("train"), load("validation", clean="train"), out / chosen.run_name,
+        chosen, load("train"), validation, out / chosen.run_name,
         lambda step, loss, seconds: typer.echo(f"step {step} loss {loss:.4f} {seconds:.1f}s"),
     )
     typer.echo(f"{chosen.run_name}: best step {record['best_step']} of {record['steps']}")

@@ -212,7 +212,11 @@ def train(
             if on_step:
                 on_step(step, loss_sum, step_seconds[-1])
             if validation and (step % interval == 0 or step == steps):
-                scores, _ = evaluate(model, processor, validation, config.max_new_tokens)
+                scores, outputs = evaluate(model, processor, validation, config.max_new_tokens)
+                # Kept so that two settings can be compared receipt by receipt.
+                (out / f"validation_{step:04d}.json").write_text(
+                    json.dumps(outputs, indent=1, ensure_ascii=False), encoding="utf-8"
+                )
                 history.append({"step": step, "validation": scores.as_dict()})
                 if best is None or scores.micro.f1 > best[0]:
                     best = (scores.micro.f1, step)
