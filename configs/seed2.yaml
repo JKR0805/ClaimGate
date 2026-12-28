@@ -1,0 +1,7 @@
+# The chosen setting (r8_lr2e-4) with another seed.
+run_name: seed2
+lora_r: 8
+lora_alpha: 16
+learning_rate: 0.0002
+image_max_pixels: 1003520
+seed: 2

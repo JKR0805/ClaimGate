@@ -1,0 +1,8 @@
+# The chosen setting (r8_lr2e-4) on the first 300 training receipts, for as many steps as the 600 run.
+run_name: n300
+lora_r: 8
+lora_alpha: 16
+learning_rate: 0.0002
+image_max_pixels: 1003520
+n_train: 300
+max_steps: 114

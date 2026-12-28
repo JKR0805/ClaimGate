@@ -48,3 +48,16 @@ def test_search_configs() -> None:
              if (c := load_config(path)) and c.run_name == path.stem and c.lora_alpha == 2 * c.lora_r
              and c.image_max_pixels == 1_003_520 and total_steps(c, 600) == 114}
     assert found == {(8, 1e-4), (8, 2e-4), (32, 1e-4), (32, 2e-4)}
+
+
+def test_seed_and_data_size_configs() -> None:
+    configs = settings.ROOT / "configs"
+    chosen = load_config(configs / "r8_lr2e-4.yaml")
+    changes: dict[str, dict[str, int]] = {
+        "seed1": {"seed": 1}, "seed2": {"seed": 2},
+        "n150": {"n_train": 150, "max_steps": 114}, "n300": {"n_train": 300, "max_steps": 114},
+    }
+    for name, change in changes.items():
+        found = load_config(configs / f"{name}.yaml")
+        assert found == chosen.model_copy(update={"run_name": name, **change})
+        assert total_steps(found, found.n_train) == total_steps(chosen, 600)
