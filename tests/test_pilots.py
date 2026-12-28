@@ -1,0 +1,48 @@
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from claimgate import settings
+from claimgate.cli import STAGE_B, app
+from claimgate.errors import PilotsNotDone
+from claimgate.pilots import PILOTS, require_pilots
+
+
+def write(path: Path, *entries: str) -> Path:
+    path.write_text("\n".join(f"{n}: {e}" for n, e in zip(PILOTS, entries, strict=True)))
+    return path
+
+
+def test_missing_file_blocks(tmp_path: Path) -> None:
+    with pytest.raises(PilotsNotDone):
+        require_pilots(tmp_path / "none.yaml")
+
+
+@pytest.mark.parametrize(
+    "last",
+    ["{status: pending}", "{status: fallback}", "{status: fallback, choice: ' '}",
+     "{status: Pass!}", "null"],
+)
+def test_unfinished_blocks_and_is_named(tmp_path: Path, last: str) -> None:
+    path = write(tmp_path / "p.yaml", "{status: pass}", "{status: pass}", last)
+    with pytest.raises(PilotsNotDone, match=PILOTS[2]) as error:
+        require_pilots(path)
+    assert PILOTS[0] not in str(error.value)
+
+
+def test_finished_allows(tmp_path: Path) -> None:
+    require_pilots(
+        write(tmp_path / "p.yaml", "{status: pass}", "{status: fallback, choice: x}",
+              "{status: pass}")
+    )
+
+
+@pytest.mark.parametrize("path", [p for _, _, p in STAGE_B], ids=" ".join)
+def test_every_stage_b_command_is_blocked(
+    path: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pending = write(tmp_path / "p.yaml", "{status: pass}", "{status: pass}", "{status: pending}")
+    monkeypatch.setattr(settings, "PILOTS_PATH", pending)
+    result = CliRunner().invoke(app, [*path, "--part", "test"])
+    assert result.exit_code == 3

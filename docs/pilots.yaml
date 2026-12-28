@@ -1,0 +1,3 @@
+pilot_1_training: {status: pending, date: null, measured: {}, choice: null}
+pilot_2_models:   {status: pending, date: null, measured: {}, choice: null}
+pilot_3_attacks:  {status: pending, date: null, measured: {}, choice: null}

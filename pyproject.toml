@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claimgate"
+version = "0.1.0"
+description = "Receipt claims from photo to payment decision"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "pydantic>=2", "typer", "pyyaml", "numpy", "scipy", "pillow", "imagehash",
+  "datasets", "rapidfuzz", "litellm",
+]
+
+[project.optional-dependencies]
+ocr = ["pytesseract"]
+# Install the CUDA build of torch first; the default Windows wheel is CPU-only.
+model = ["torch", "transformers", "peft", "accelerate"]
+serve = ["fastapi", "uvicorn", "python-multipart", "httpx", "opentelemetry-sdk"]
+reimburse = ["pymupdf", "openpyxl", "python-docx"]
+dev = ["pytest", "pytest-asyncio", "ruff", "mypy", "types-PyYAML"]
+
+[project.scripts]
+claimgate = "claimgate.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"claimgate.policy" = ["*.yaml"]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src", "tests", "."]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests", "pilots"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*", "peft", "peft.*", "datasets", "datasets.*", "pyarrow", "pyarrow.*", "imagehash", "litellm", "litellm.*", "scipy", "scipy.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

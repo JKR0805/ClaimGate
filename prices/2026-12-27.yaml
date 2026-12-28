@@ -1,0 +1,4 @@
+# USD per million tokens. An entry marked `unpriced: true` is allowed during the pilots only.
+date: "2026-12-27"
+models:
+  nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b: {unpriced: true}

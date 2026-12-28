@@ -1,0 +1,5 @@
+version: policy-v1
+phash_limit: 8            # R03b: largest perceptual-hash distance that counts as the same photo
+duplicate_overlap: 0.9    # R03b: with an equal total
+possible_overlap: 0.5     # R03c: with an equal total
+item_similarity: 0.8      # R06 and R07: near match

@@ -1,0 +1,29 @@
+"""Exceptions raised by ClaimGate."""
+
+
+class ClaimGateError(Exception):
+    """Base class for every ClaimGate error."""
+
+
+class PilotsNotDone(ClaimGateError):
+    """A stage B command was called before all three pilots were recorded."""
+
+
+class SplitError(ClaimGateError):
+    """A split was misused: overwritten, tampered with or read without a purpose."""
+
+
+class TrainingGuardError(ClaimGateError):
+    """Training was given an example that is not in the train part."""
+
+
+class TooLongError(ClaimGateError):
+    """A training conversation is longer than max_length."""
+
+
+class PriceMissing(ClaimGateError):
+    """A model has no entry in the price file."""
+
+
+class AuthorizationError(ClaimGateError):
+    """An authorisation could not be created."""
