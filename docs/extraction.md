@@ -20,6 +20,34 @@ The 81 clean validation receipts, before any training in this project. Written b
   use times from an L4.
 - 39 of the small model's 81 outputs are the ones stored in pilot 2, made with the same settings.
 
+## Choosing the training settings
+
+Four runs on an L4, 2026-12-28: 600 training receipts, 3 epochs (114 steps), seed 0, scored on the same 81 clean
+validation receipts. The last epoch was the best in all four.
+
+| Setting | Micro F1 (95% interval) | Exact total | Exact items | Valid |
+|---|---|---|---|---|
+| rank 8, 1e-4 | 0.832 (0.778 to 0.883) | 100% | 60% | 100% |
+| **rank 8, 2e-4 (chosen)** | 0.888 (0.844 to 0.930) | 100% | 68% | 100% |
+| rank 32, 1e-4 | 0.899 (0.857 to 0.937) | 99% | 67% | 99% |
+| rank 32, 2e-4 | 0.899 (0.852 to 0.939) | 96% | 68% | 98% |
+
+F1 differences, with both settings measured on the same resampled receipts:
+
+| Rank 8, 2e-4 minus | Difference (95% interval) |
+|---|---|
+| rank 8, 1e-4 | +0.056 (+0.028 to +0.087) |
+| rank 32, 1e-4 | -0.011 (-0.041 to +0.010) |
+| rank 32, 2e-4 | -0.011 (-0.034 to +0.012) |
+| Donut | -0.016 (-0.054 to +0.018) |
+| untrained small model | +0.279 (+0.223 to +0.339) |
+
+- **Rank 8 with 2e-4 is chosen by the rule set in the plan:** best validation F1, or the smaller rank if within
+  noise. Both rank 32 runs score 0.011 higher, and both intervals include zero.
+- These intervals cover the choice of receipts, not the training seed. Seeds 1 and 2 measure that next.
+- The chosen setting's score is slightly flattering, because the setting and epoch were picked on these receipts.
+- The invalid rank 32 outputs (one receipt at 1e-4, two at 2e-4) left out an item's name. They count as misses.
+
 ## Merging an adapter
 
 Checked with pilot 1's adapter on 3 validation receipts: the merged model gave identical outputs. The full check on 20
