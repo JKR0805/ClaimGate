@@ -22,10 +22,11 @@ from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from claimgate import settings
-from claimgate.data.dedup import phash
+from claimgate.data.dedup import distance, phash
 from claimgate.errors import AuthorizationError, LedgerError, ServiceError
 from claimgate.policy.engine import authorize_review
 from claimgate.policy.ledger import Ledger
+from claimgate.policy.rules import load_policy
 from claimgate.schema import Claim, ClaimItem, Model, PolicyDoc
 from claimgate.serve.bundle import Bundle, load_active, load_bundle
 from claimgate.serve.store import Amount, ClaimRequest, ClaimRow, Store
@@ -183,7 +184,22 @@ def _shown(row: ClaimRow) -> dict[str, Any]:
     }
 
 
-def _for_review(row: ClaimRow) -> dict[str, Any]:
+def _same_photo(row: ClaimRow, others: list[ClaimRow]) -> list[dict[str, Any]]:
+    """Every claim with this photo or a very similar one, earlier or later, by anyone.
+
+    The rules only look back, so without this a reviewer could approve an earlier claim after a
+    later one for the same receipt was paid.
+    """
+    limit = load_policy().phash_limit
+    return [
+        {"claim_id": o.claim_id, "employee_id": o.claim.employee_id, "state": o.state,
+         "amount_paid": o.amount_paid}
+        for o in others if o.claim.image_sha256 == row.claim.image_sha256
+        or distance(o.claim.phash, row.claim.phash) <= limit
+    ]
+
+
+def _for_review(row: ClaimRow, others: list[ClaimRow]) -> dict[str, Any]:
     claim = row.claim
     path = settings.resolve(claim.image_path)
     kind = "png" if path.suffix == ".png" else "jpeg"
@@ -198,6 +214,7 @@ def _for_review(row: ClaimRow) -> dict[str, Any]:
         "items": [i.model_dump() for i in claim.items], "note": claim.note,
         "read": seen.model_dump(include={"items", "total"}) if seen else None,
         "flags": [{"rule": f.rule_id, "reason": f.reason, "data": f.data} for f in row.flags],
+        "same_photo": _same_photo(row, others),
         "photo": f"data:image/{kind};base64,{photo}",
     }
 
@@ -312,7 +329,8 @@ def create_app(service: Service) -> FastAPI:
         _need(request, keys, "reviewer", page=True)
         waiting = store.in_state("review")
         data = {"waiting": len(waiting),
-                "claims": [_for_review(r) for r in waiting[:REVIEW_PAGE_CLAIMS]]}
+                "claims": [_for_review(r, store.others(r.claim_id))
+                           for r in waiting[:REVIEW_PAGE_CLAIMS]]}
         # Notes and item names are untrusted. The page shows them as text only.
         shown = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
         nonce = secrets.token_urlsafe(16)
@@ -381,6 +399,8 @@ def build_service(budget_usd: float, folder: Path | None = None) -> Service:
 
     for bundle_id in load_active().ids():
         bundle(bundle_id)  # a bundle that doesn't match its files stops the start
+    # So does a model that can't be loaded. Otherwise every waiting claim would use up its attempts.
+    extractor(bundle(load_active().stable))
 
     strong = StoredStrong([settings.EXTRACTIONS_DIR / "validation.jsonl"])
     tracer, timeout = Tracer(JsonLines(place / "traces.jsonl")), 60.0

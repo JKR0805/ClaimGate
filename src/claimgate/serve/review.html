@@ -66,7 +66,13 @@ function show(c) {
     const extra = Object.entries(f.data).filter(([k]) => k !== "code").map(([k, v]) => k.replaceAll("_", " ") + ": " + v).join(", ");
     why.append(make("li", f.rule + ": " + f.reason + (extra ? " (" + extra + ")" : "")));
   }
-  side.append(why, make("h3", "Claimed items"), table(c.items, money));
+  side.append(why);
+  if (c.same_photo.length) {
+    const list = make("ul");
+    for (const o of c.same_photo) list.append(make("li", o.claim_id + ", employee " + o.employee_id + ": " + (o.state === "paid" ? "paid " + money(o.amount_paid) : o.state)));
+    side.append(make("h3", "Other claims with this photo or a very similar one"), list);
+  }
+  side.append(make("h3", "Claimed items"), table(c.items, money));
   side.append(make("h3", "Read from the photo by the model"));
   if (c.read) side.append(table(c.read.items, p => p ?? "not read"), make("p", "Total: " + (c.read.total ?? "not read")));
   else side.append(make("p", "Nothing could be read."));

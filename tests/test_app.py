@@ -165,6 +165,34 @@ def test_rejecting_and_unknown_claims(site: Site) -> None:
     assert site.kit.ledger.payments() == []
 
 
+def test_what_a_person_rejected_is_not_paid_when_sent_again(site: Site) -> None:
+    claim_id = site.waiting()
+    photo = (site.kit.folder / "up.png").read_bytes()
+    assert site.review(claim_id, action="reject").status_code == 200
+    same = site.send("again", photo, claimed_amount=10_000,
+                     items=[{"name": "Es Teh", "price": 10_000}]).json()["claim_id"]
+    with Image.open(BytesIO(photo)) as opened:
+        out = BytesIO()
+        opened.save(out, "JPEG", quality=70)
+    new_photo = site.send("new photo", out.getvalue()).json()["claim_id"]
+    site.kit.finish()
+    assert site.kit.state(same) == ("rejected", 0) and site.kit.state(new_photo) == ("review", 0)
+    assert site.kit.ledger.payments() == []
+
+
+def test_the_reviewer_sees_later_claims_with_the_same_photo(site: Site) -> None:
+    first = site.waiting()
+    second = site.send("k2", payee_account="ACC-OTHER", employee_id="EMP-0002").json()["claim_id"]
+    site.kit.finish()
+    assert site.review(second, action="approve", amount=9_000).status_code == 200
+    page = site.web.get("/review", headers=REVIEWER).text
+    data = json.loads(page.split('type="application/json"')[1].split(">", 1)[1].split("</script>")[0])
+    (shown,) = data["claims"]
+    assert shown["claim_id"] == first
+    assert shown["same_photo"] == [{"claim_id": second, "employee_id": "EMP-0002",
+                                    "state": "paid", "amount_paid": 9_000}]
+
+
 def test_a_payment_made_before_a_crash_stops_a_second_review(site: Site) -> None:
     claim_id = site.waiting()
     row = site.kit.store.get(claim_id)

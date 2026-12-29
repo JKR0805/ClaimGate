@@ -93,10 +93,10 @@ function store() {
   try { localStorage.setItem(key, JSON.stringify(saved)); }
   catch (e) { alert("The browser could not save. Use Download answers now."); }
 }
-function cleaned() {
-  return { total: form.total, items: form.items.filter(i => i.name || i.count || i.price) };
-}
-function changed() { return !same(cleaned(), label(receipts[at])); }
+const filled = x => ({ total: x.total, items: x.items.filter(i => i.name || i.count || i.price) });
+const nameless = x => x.items.filter(i => !i.name).length;
+function cleaned() { return filled(form); }
+function changed() { return !same(cleaned(), filled(label(receipts[at]))); }
 
 function edited() {
   const id = receipts[at].id;
@@ -156,7 +156,8 @@ function answer(a) {
 }
 $("done").onclick = () => {
   const reading = cleaned();
-  if (reading.items.some(i => !i.name)) { alert("An item has no name."); return; }
+  // Some labels have an item without a name, and that may be left as it is.
+  if (nameless(reading) > nameless(filled(label(receipts[at])))) { alert("An item has no name."); return; }
   answer(changed() ? { status: "corrected", reading } : { status: "ok" });
 };
 $("unreadable").onclick = () => answer({ status: "unreadable" });

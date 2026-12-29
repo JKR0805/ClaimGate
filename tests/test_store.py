@@ -36,7 +36,7 @@ def test_oldest_unfinished_claim_first_also_after_a_restart(tmp_path: Path) -> N
     assert found and (found.claim_id, found.state) == ("CLM-9", "extracting")
 
 
-def test_history_holds_earlier_claims_of_everyone_but_no_rejected_ones(tmp_path: Path) -> None:
+def test_history_holds_earlier_claims_of_everyone_but_none_the_rules_rejected(tmp_path: Path) -> None:
     kit = Kit(tmp_path)
     kit.store.add_past(make_past())
     kit.send("CLM-1", employee_id="EMP-0002")
@@ -44,7 +44,7 @@ def test_history_holds_earlier_claims_of_everyone_but_no_rejected_ones(tmp_path:
     kit.send("CLM-3")
     kit.send("CLM-4")
     kit.store.move("CLM-1", "received", "review")
-    kit.store.move("CLM-2", "received", "rejected")
+    kit.store.move("CLM-2", "received", "rejected", decided_by="engine")
     row = kit.store.get("CLM-3")
     assert row
     history = kit.store.with_history(row).history

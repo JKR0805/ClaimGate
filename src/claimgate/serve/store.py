@@ -189,6 +189,9 @@ class Store:
         rows = self._rows(f"WHERE state IN ({marks}) ORDER BY number LIMIT 1", UNFINISHED)
         return rows[0] if rows else None
 
+    def others(self, claim_id: str) -> list[ClaimRow]:
+        return self._rows("WHERE claim_id != ? ORDER BY number", (claim_id,))
+
     def in_state(self, state: State) -> list[ClaimRow]:
         return self._rows("WHERE state = ? ORDER BY number", (state,))
 
@@ -217,12 +220,14 @@ class Store:
         """The claim with everything claimed before it, by anyone.
 
         Claims still waiting for a person count too. Otherwise the same receipt could be sent
-        again and be paid while the first one waits. Rejected ones don't count, so a corrected
-        claim can be sent again.
+        again and be paid while the first one waits. So do claims a person rejected, or leaving
+        out what the person objected to would get the same photo paid. Only claims rejected by
+        the rules don't count.
         """
         past = [PastClaim.model_validate_json(body) for (body,) in
                 self._run("SELECT body FROM past_claims ORDER BY claim_id")]
-        earlier = self._rows("WHERE number < ? AND state != 'rejected' ORDER BY number",
+        earlier = self._rows("WHERE number < ? AND (state != 'rejected' OR decided_by = 'human')"
+                             " ORDER BY number",
                              (row.number,))
         return row.claim.model_copy(update={"history": past + [_as_past(e) for e in earlier]})
 

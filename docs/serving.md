@@ -5,6 +5,14 @@ specification leaves open, and what has been tried.
 
 ## Running it
 
+Install the extra packages first. EvalForge is only needed for release checks and the tests, and without `--no-deps` it
+would also bring in packages that those don't use.
+
+```powershell
+uv pip install -e ".[model,serve,dev]"
+uv pip install --no-deps ../4_EvalForge
+```
+
 It listens on this computer only, on port 8000. Put two different keys of at least 16 characters in `.env`:
 
 ```
@@ -53,7 +61,9 @@ The cascade waits for the test results.
 
 - **The service's own earlier claims count as history**, from every employee and also while they wait for review.
   Otherwise the same photo sent under a new `Idempotency-Key` would be paid again: the ledger only stops a second
-  payment of the same claim ID. Rejected claims don't count, so a corrected claim can be sent again.
+  payment of the same claim ID. Claims a person rejected count too.
+  Otherwise the photo could be sent again without the part the person objected to, and be paid. Claims rejected by the
+  rules don't count.
 - **Stored strong answers are found by the photo's hash, never by the name of the uploaded file.** The server keeps its
   own list of validation photos on this computer. A name chosen by the claimant could otherwise borrow the reading of
   another receipt. Test photos are not on the list.
@@ -62,10 +72,13 @@ The cascade waits for the test results.
   tested with a fake model.
 - **The adapter is served unmerged**, because that is what was calibrated.
 - **The ledger decides what was paid.** It's asked before a claim is worked on, sent to review or reviewed.
-- **After a rollback, unfinished claims of the withdrawn bundle go to review.** Claims whose bundle is still active keep
-  it across restarts.
+- **Unfinished claims whose bundle is no longer active go to review**, after a rollback and also after a normal
+  promotion. Claims whose bundle is still active keep it across restarts.
 - **Shadow runs share the breaker and the budget** with the stable bundle. At worst this sends more claims to review.
 - **Two different small models may not fit in 8 GB.** Bundles with the same adapter share one.
+- **The reviewer page lists every claim with the same or a very similar photo**, earlier or later, with its state. The
+  rules only look back, so they can't warn about a later claim that was already approved.
+- **The stable model is loaded before the service starts.** If that fails, the service doesn't start.
 - **The reviewer's browser sign-in** is accepted for decisions only from the page itself, so another website can't use
   it. Scripts send `X-API-Key`.
 - **Traces hold a fixed list of values.** Any other name is dropped, and errors appear only by their type.
