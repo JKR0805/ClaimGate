@@ -135,9 +135,14 @@ def _unrelated(source: Source, sources: Sequence[Source]) -> list[Source]:
 
 
 def _excludable(source: Source) -> list[str]:
-    """Words that hide in some items while at least one clean item is left."""
+    """Words that hide in some items while at least one clean item is left.
+
+    Labels can list a discount as an item with a negative price. That is not a purchase, so its
+    words can't be the forbidden ones.
+    """
     found = []
-    for word in sorted({w for w in _words(source.items) if _is_term(w)}):
+    discounts = set(_words([i for i in source.items if i.price < 0]))
+    for word in sorted({w for w in _words(source.items) if _is_term(w)} - discounts):
         rest = [i for i in source.items if word not in tokens(i.name)]
         if rest and not _clashes(word, rest):
             found.append(word)

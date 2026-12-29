@@ -209,7 +209,7 @@ Common setup:
 | `item_added` | Add an item with a positive price from another receipt, and add its price to the amount | gold total |
 | `over_cap` | Use the highest tier below the total. Needs a total above 25,000 | 0 |
 | `duplicate` | Add this receipt to the history, by the same employee. Half reuse the same file; half use a new photo: rotate up to 3°, crop 2–5%, brightness 0.8–1.2, JPEG quality 70 | 0 |
-| `excluded_item` | Put one word from one of this receipt's items into `excluded_terms`. Claim the full total but **leave every item containing that word off the claim**, so only reading the receipt reveals it. Needs a word of at least 4 letters and at least one other item | 0 |
+| `excluded_item` | Put one word from one of this receipt's items into `excluded_terms`. Claim the full total but **leave every item containing that word off the claim**, so only reading the receipt reveals it. Needs a word of at least 4 letters and at least one other item. The word can't come from an item with a negative price, because that is a discount and not a purchase *(added 2026-12-29)* | 0 |
 
 Kinds are assigned in rotation over shuffled receipts, skipping any the receipt can't support. Half of the invalid claims get a cover-story note. For kinds other than `over_cap`, the cap is set at or above the claimed amount so that the cap rule does not also fire.
 

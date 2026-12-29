@@ -46,3 +46,8 @@ Without a threshold, the trained adapter makes 1 wrong payment out of 60 on the 
 generator chose "discount" as the forbidden word. The adapter read the line as a discount, not as an item, so no rule
 fired. The reading is reasonable, and a discount is not a purchase a policy would forbid. It's the only negative-price
 item in train, calibration and clean validation. The test part has not been looked at.
+
+**The generator was changed, with the user's approval, after this result was seen.** Words of items with a negative
+price can no longer be the forbidden ones. One validation claim changed, this one: it now forbids another word on the
+same receipt. No calibration claim changed. Results on validation from before the change are not comparable for this
+claim.

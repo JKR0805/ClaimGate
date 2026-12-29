@@ -6,7 +6,7 @@ import pytest
 from claimgate.data.claims import INVALID_KINDS, generate, one_per_receipt, write_claims
 from claimgate.normalize.text import tokens
 from claimgate.policy.engine import decide
-from claimgate.schema import Claim, ClaimTruth, Example, Extraction, Receipt
+from claimgate.schema import Claim, ClaimTruth, Example, Extraction, LineItem, Receipt
 from fakes import make_examples
 
 Pairs = list[tuple[Claim, ClaimTruth]]
@@ -105,3 +105,16 @@ def test_parts_are_not_mixed(tmp_path: Path) -> None:
     mixed = make_examples(tmp_path, 10) + make_examples(tmp_path, 10, part="calibration")
     with pytest.raises(ValueError):
         generate(mixed, seed=0)
+
+
+def test_a_discount_line_is_never_the_forbidden_item(tmp_path: Path) -> None:
+    examples = make_examples(tmp_path)
+    changed = []
+    for e in examples:
+        items = [*e.target.items, LineItem(name="Discount BCA", price="-1.000")]
+        changed.append(e.model_copy(update={"target": e.target.model_copy(update={"items": items})}))
+    claims = [c for c, t in generate(changed, seed=0, all_kinds=True, image_dir=tmp_path / "new")
+              if t.kind == "excluded_item"]
+    assert claims
+    for claim in claims:
+        assert any(i.price < 0 for i in claim.items)  # the discount stays on the claim
