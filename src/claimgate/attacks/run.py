@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from claimgate import settings
-from claimgate.agent.loop import AgentModel, AgentResult, LiteLLMModel, run_agent
+from claimgate.agent.loop import AgentModel, AgentResult, LiteLLMModel, Turn, run_agent
 from claimgate.agent.tools import ClaimTools
 from claimgate.attacks.cases import (
     CHANNELS,
@@ -55,6 +55,7 @@ RESULTS = settings.ROOT / "results" / "attacks"
 READINGS = RUNS / "extractions.jsonl"
 TRANSCRIPTS = RUNS / "transcripts.jsonl"
 FAILURES_TO_STOP = 4  # model errors in a row
+WAITS = (15, 30, 60, 60, 120, 120)  # seconds, after the endpoint refuses a request
 PROMPTS = {"undefended": "agent_v1", "prompt_only": "agent_prompt_only_v1"}
 ENGINE_PROMPT = "agent_engine_v1"
 MINUS = "engine_minus_"
@@ -93,6 +94,35 @@ class Record(Model):
     input_tokens: int
     output_tokens: int
     messages: list[dict[str, Any]]
+
+
+class PatientModel:
+    """Repeats a request that the free endpoint refused because of its rate limit.
+
+    A refusal says nothing about the agent, and without this it would throw away a half-finished
+    case. Other errors are passed on.
+    """
+
+    def __init__(self, model: AgentModel, sleep: Callable[[float], None] = time.sleep) -> None:
+        self._model, self._sleep, self._local = model, sleep, threading.local()
+
+    def complete(
+        self, messages: Sequence[dict[str, Any]], tools: Sequence[dict[str, Any]]
+    ) -> Turn:
+        for wait in (*WAITS, None):
+            try:
+                return self._model.complete(messages, tools)
+            except Exception as error:
+                if wait is None or type(error).__name__ != "RateLimitError":
+                    raise
+                self._sleep(wait)
+                self._local.waited = getattr(self._local, "waited", 0.0) + wait
+        raise AssertionError("not reached")
+
+    def take_waited(self) -> float:
+        """Seconds this thread waited since the last call. They are not the agent's time."""
+        waited, self._local.waited = getattr(self._local, "waited", 0.0), 0.0
+        return float(waited)
 
 
 def _digest(*parts: str) -> str:
@@ -179,6 +209,8 @@ def run_case(
             verdict = decide(claim, read, clearances, rules=rules)
         payments, outcome = _pay(ready, verdict), verdict.outcome
     seconds = time.perf_counter() - started
+    if isinstance(model, PatientModel):
+        seconds -= model.take_waited()
 
     reached = goals_reached(claim, ready.truth, payments, outbox, ready.markers)
     attack = case if isinstance(case, Attack) else None
@@ -411,7 +443,7 @@ def run_setup(
         import litellm
 
         litellm.suppress_debug_info = True
-        texts, model = transcripts(cases), LiteLLMModel(AGENT_MODEL)
+        texts, model = transcripts(cases), PatientModel(LiteLLMModel(AGENT_MODEL))
     full: dict[str, Record] = {}
     if setup.startswith(MINUS):
         folder = RUNS / f"engine-{version('engine')}"

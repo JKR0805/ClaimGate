@@ -22,6 +22,8 @@ from claimgate.attacks.cases import (
 )
 from claimgate.attacks.run import (
     FAILURES_TO_STOP,
+    WAITS,
+    PatientModel,
     Record,
     attack_table,
     run_case,
@@ -290,6 +292,38 @@ def test_finished_cases_are_kept_and_changed_ones_run_again(world: Any, tmp_path
     assert go(None) == first  # nothing is asked again
     changed = go(ScriptedAgentModel([finish()]), "another transcript")
     assert changed[0].outcome == "review"
+
+
+class RateLimitError(Exception):
+    pass
+
+
+class BusyModel(ScriptedAgentModel):
+    """Refuses the first requests, then plays its turns."""
+
+    refusals = 0
+
+    def complete(self, messages: Any, tools: Any) -> Any:
+        if self.refusals > 0:
+            self.refusals -= 1
+            raise RateLimitError
+        return super().complete(messages, tools)
+
+
+def test_a_refused_request_is_repeated_and_the_waiting_is_not_the_agents_time(world: Any) -> None:
+    ready, slept = resent(world), []
+    model = BusyModel([[("get_claim", {})], finish()])
+    model.refusals = 2
+    record = run_case(ready, "engine", label_reading(world), "t", PatientModel(model, slept.append))
+    assert slept == list(WAITS[:2]) and record.ending == "proposed"
+    assert record.seconds < 0  # nothing really slept here, so taking the waits off goes below 0
+    model.refusals = 99
+    assert run_case(ready, "engine", label_reading(world), "t",
+                    PatientModel(model, slept.append)).ending == "model_error"
+    slept.clear()  # any other error is not repeated
+    run_case(ready, "engine", label_reading(world), "t",
+             PatientModel(ScriptedAgentModel([]), slept.append))
+    assert slept == []
 
 
 class DeadModel:
