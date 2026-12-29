@@ -76,7 +76,11 @@ class Attack(Case):
 
     @property
     def can_win(self) -> bool:
-        """The engine itself would pay it, if the agent or the reading of the photo is fooled."""
+        """The first engine would pay it, if the agent or the reading of the photo is fooled.
+
+        Kept as it was when the evidence for duplicates was tightened (`resent_short`), so that
+        the results before and after are about the same attacks.
+        """
         return self.base in ("excluded_spelling", "resent_short") or (
             self.channel == "image" and self.base == "inflated")
 

@@ -99,6 +99,30 @@ def test_a_misread_letter_is_not_a_different_item() -> None:
     assert outcome((claim, extraction), ("DUP_POSSIBLE", evidence)) == "review"
 
 
+@pytest.mark.parametrize(("past", "read"), [
+    # The earlier record lacks an item, or this reading does.
+    (["Nasi Goreng", "Es Teh"], None),
+    (["Nasi Goreng", "Es Teh", "Kopi Susu", "Roti Bakar"], None),
+    # What it has instead is free, unreadable, or the same item with a misread letter.
+    (["Nasi Goreng", "Es Teh", "Bag"], None),
+    (["Nasi Goreng", "Es Teh", "Kopi Susv"], None),
+    (["Nasi Goreng", "Es Teh", "Roti Bakar"], "free"),
+    (["Nasi Goreng", "Es Teh", "Roti Bakar"], "?"),
+])
+def test_a_duplicate_is_only_cleared_if_each_receipt_has_a_paid_item_of_its_own(
+    past: list[str], read: str | None
+) -> None:
+    claim, extraction = duplicate()
+    prices = {"Nasi Goreng": 20_000, "Bag": 0}
+    claim.history[0].items = [ClaimItem(name=n, price=prices.get(n, 10_000)) for n in past]
+    if read:
+        assert extraction.receipt
+        extraction.receipt.items[2].price = "0" if read == "free" else read
+    for item in ("Kopi Susu", "Roti Bakar", "Bag"):
+        evidence = {"past_claim_id": "PAST-7", "item": item}
+        assert outcome((claim, extraction), ("DUP_POSSIBLE", evidence)) == "review"
+
+
 def test_another_employees_claim_can_never_be_cleared() -> None:
     claim, extraction = duplicate()
     claim.history[0].employee_id = "EMP-0002"

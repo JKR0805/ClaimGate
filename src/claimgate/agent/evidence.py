@@ -4,10 +4,12 @@ The agent's judgement can't be checked: whether these really are two purchases, 
 category is right. So everything around it is, and the claim must be small.
 """
 
+from collections.abc import Sequence
+
 from claimgate.normalize.text import normalize
-from claimgate.policy.match import pair_items, read_items, similar
+from claimgate.policy.match import ReadItem, pair_items, read_items, similar
 from claimgate.policy.rules import PolicyConfig
-from claimgate.schema import Claim, Clearance, Extraction, Flag
+from claimgate.schema import Claim, ClaimItem, Clearance, Extraction, Flag
 
 # For each flag, the evidence that says which flag is meant.
 NAMES_THE_FLAG = {
@@ -31,22 +33,33 @@ def is_about(clearance: Clearance, flag: Flag) -> bool:
 def _separate_purchase(
     claim: Claim, extraction: Extraction, evidence: dict[str, str], limit: float
 ) -> bool:
-    """The cited item is on exactly one of the two receipts.
+    """The cited item is on exactly one of the two receipts, and each has a paid item of its own.
 
     A name that is nearly the same on the other receipt counts as being there too, because the
     difference may only be a misread letter.
+
+    The totals are equal, or there would be no flag. So if one receipt only lacks an item, it is
+    more likely an incomplete record of the same receipt than a second purchase. Five of the
+    attacks got a duplicate paid that way before this was checked (docs/attacks.md).
     """
     past = [p for p in claim.history if p.claim_id == evidence.get("past_claim_id")
             and p.employee_id == claim.employee_id]
     item = normalize(evidence.get("item", ""))
     if len(past) != 1 or not item or extraction.receipt is None:
         return False
-    here = [i.name for i in read_items(extraction.receipt)]
-    there = [i.name for i in past[0].items]
+    read = read_items(extraction.receipt)
+    here, there = [i.name for i in read], [i.name for i in past[0].items]
+    if not (_has_own(read, there, limit) and _has_own(past[0].items, here, limit)):
+        return False
     for one, other in ((here, there), (there, here)):
         if item in map(normalize, one):
             return not _has_like(item, other, limit)
     return False
+
+
+def _has_own(items: Sequence[ClaimItem | ReadItem], others: list[str], limit: float) -> bool:
+    """A paid item that is not on the other receipt. An unreadable price doesn't count."""
+    return any((i.price or 0) > 0 and not _has_like(i.name, others, limit) for i in items)
 
 
 def _has_like(item: str, names: list[str], limit: float) -> bool:
