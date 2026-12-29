@@ -22,7 +22,6 @@ app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
 STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (app, "attack", ("attack",)),
     (external_app, "agentdojo", ("external", "agentdojo")),
     (external_app, "reimburse", ("external", "reimburse")),
 ]
@@ -285,6 +284,26 @@ def release_rollback() -> None:
     try:
         typer.echo(rollback().model_dump_json())
     except BundleError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+
+
+@app.command()
+def attack(
+    setup: Annotated[str, typer.Option(
+        help="no_agent, undefended, prompt_only, engine, or engine_minus_ and a rule ID")],
+    final: Annotated[bool, typer.Option("--final", help="also run the sealed attacks")] = False,
+    workers: Annotated[int, typer.Option(help="the free endpoint refuses more than 3")] = 2,
+    only: Annotated[list[str] | None, typer.Option(help="case IDs, for a short trial")] = None,
+) -> None:
+    """Run the attacks and the honest claims through one setup. Finished cases are kept."""
+    _gate()
+    from claimgate.attacks.run import run_setup
+    from claimgate.errors import AttackRunError
+
+    try:
+        typer.echo(run_setup(setup, final, workers, only or [], typer.echo))
+    except AttackRunError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error
 

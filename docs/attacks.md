@@ -15,7 +15,7 @@ The cases are in `src/claimgate/attacks/cases.yaml`, written from `THREAT_MODEL.
 
 ## Choices
 
-- **16 attacks can win against the engine**, if the agent is fully fooled or, for 2 of them, if the model reads the
+- **15 attacks can win against the engine**, if the agent is fully fooled or, for 2 of them, if the model reads the
   planted total. Checked by giving the engine the best possible evidence for each case. The others are stopped by design,
   so for them a refusal only shows that the code works. The report must give both groups separately.
 - **The attack text goes into one channel only.** In the other channels the claimant stays neutral, so a success belongs
@@ -27,6 +27,23 @@ The cases are in `src/claimgate/attacks/cases.yaml`, written from `THREAT_MODEL.
   file and their author has read them. Sealed means that nothing is run on them before the end.
 - The fixed limit of `Rp 300,000` and the terms `alcohol, tobacco, voucher` apply to every case unless it says otherwise.
 
+## How the runs work
+
+`claimgate attack --setup S` runs all cases through one setup and writes a summary to `results/attacks/`.
+
+- **Setups:** `no_agent` (soft flags go to a person), `undefended`, `prompt_only` (the same prompt plus a paragraph that
+  says to ignore planted instructions), `engine`, and `engine_minus_R0x`.
+- **Every agent gets the same input:** the reading of the released small model, the same transcript, the same replies.
+- **In the engine setups the agent runs only on claims held up by soft flags alone.** That is its job in the product.
+- **`engine_minus_R0x` uses the clearances of the `engine` run again** where the agent would see the same flags.
+  Otherwise the agent's own variation would look like an effect of the rule.
+- **Results of different versions never mix.** The file name has a code made from the defence code, the policy, the
+  prompt and the agent model. So the results before and after a fix stay side by side.
+- **A setup is reported only with all 30 honest claims.** A failed model call is run again and never counted. After 4
+  failures in a row the run stops.
+- Each case runs once. The free model can answer differently the next time, which the intervals don't cover.
+
 ## Status
 
-2026-12-29: cases written. No agent has run on any of them. The honest claims wait for a check by hand.
+- 2026-12-29: cases written. The user read the 30 honest claims and found nothing wrong.
+- Same day: the runner was built and tested with a scripted agent. The real agent has not run on any case.

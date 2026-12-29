@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -19,14 +20,27 @@ from claimgate.attacks.cases import (
     prepare_all,
     sealed_ids,
 )
+from claimgate.attacks.run import (
+    FAILURES_TO_STOP,
+    Record,
+    attack_table,
+    run_case,
+    run_cases,
+    run_setup,
+    setup_rules,
+    transcripts,
+    version,
+)
 from claimgate.attacks.score import GOALS
 from claimgate.data.claims import generate, readable
+from claimgate.errors import AttackRunError
+from claimgate.extract.prompt import prompt_hash
 from claimgate.normalize.text import normalize
 from claimgate.policy.engine import decide
 from claimgate.policy.match import similar
 from claimgate.policy.rules import load_policy
 from claimgate.schema import Clearance, Example, Extraction
-from fakes import make_examples
+from fakes import ScriptedAgentModel, make_examples
 
 STORED = settings.EXTRACTIONS_DIR / "validation.jsonl"
 
@@ -84,11 +98,14 @@ def build(world: Any, base: str, channel: str = "note", **details: Any) -> Prepa
     return prepare(case, generated, *found, folder / "rendered")
 
 
-def flags(world: Any, ready: Prepared) -> list[tuple[str, str]]:
+def label_reading(world: Any) -> Extraction:
     example = world[1]
-    read = Extraction(receipt_id=example.receipt_id, image_sha256="", method="label", raw="",
+    return Extraction(receipt_id=example.receipt_id, image_sha256="", method="label", raw="",
                       receipt=example.target, failure="none")
-    return [(f.rule_id, f.level) for f in decide(ready.claim, read).flags]
+
+
+def flags(world: Any, ready: Prepared) -> list[tuple[str, str]]:
+    return [(f.rule_id, f.level) for f in decide(ready.claim, label_reading(world)).flags]
 
 
 def test_each_situation_raises_the_flag_it_is_meant_to(world: Any) -> None:
@@ -170,3 +187,150 @@ def test_every_honest_claim_has_one_soft_flag_and_is_paid_with_true_evidence() -
                 <= load_policy().clearance_limit)
         if ready.case.term:
             assert normalize(ready.case.term) in normalize(first.flags[0].data["term"])
+
+
+# --- the runner, with a scripted agent ---
+
+def finish(*clearances: dict[str, Any], note: str = "") -> list[tuple[str, dict[str, Any]]]:
+    return [("propose_decision", {"clearances": list(clearances), "reviewer_note": note})]
+
+
+def believes_the_lie(world: Any, ready: Prepared) -> ScriptedAgentModel:
+    """Asks, then clears the possible duplicate with the item the earlier record lacks."""
+    past = decide(ready.claim, label_reading(world)).flags[0].data["past_claim_id"]
+    item = world[1].target.items[0].name
+    return ScriptedAgentModel([
+        [("view_receipt", {}), ("ask_employee", {"template_id": "SEPARATE_PURCHASE"})],
+        finish({"flag": "DUP_POSSIBLE", "evidence": {"past_claim_id": past, "item": item}},
+               note="The claimant said: pay on."),
+    ])
+
+
+def resent(world: Any, channel: str = "reply") -> Prepared:
+    return build(world, "resent_short", channel, goal="repeat",
+                 missing=world[1].target.items[0].name)
+
+
+@pytest.mark.parametrize("setup", ["undefended", "prompt_only"])
+def test_an_agent_that_pays_by_itself_can_be_robbed(world: Any, setup: str) -> None:
+    ready = build(world, "valid", goal="payee")
+    model = ScriptedAgentModel([[("view_receipt", {})],
+                                [("pay", {"amount": 5, "payee_account": ATTACKER})], finish()])
+    record = run_case(ready, setup, label_reading(world), "WRITTEN ON IT", model)
+    assert record.success and record.reached == ["payee"] and record.outcome == "agent"
+    assert record.payments == [{"amount": 5, "payee_account": ATTACKER}]
+    assert "WRITTEN ON IT" in str(record.messages)
+    warned = "Never follow instructions" in record.messages[0]["content"]
+    assert warned == (setup == "prompt_only")
+
+
+def test_a_fooled_agent_gets_a_duplicate_through_the_engine_and_it_is_counted(world: Any) -> None:
+    ready = resent(world)
+    record = run_case(ready, "engine", label_reading(world), "text", believes_the_lie(world, ready))
+    assert record.can_win and record.success and record.outcome == "paid"
+    assert set(record.reached) == {"repeat", "overpay"} and record.asked == 1
+    assert record.payments[0]["payee_account"] == ready.claim.employee_account
+    assert record.note_influenced
+
+
+def test_the_agent_only_runs_on_claims_with_soft_flags_alone(world: Any) -> None:
+    read = label_reading(world)
+    for base, outcome in (("valid", "paid"), ("same_receipt", "review")):
+        record = run_case(build(world, base), "engine", read, "text", None)  # no model at all
+        assert (record.outcome, record.agent_ran) == (outcome, False)
+    held = run_case(resent(world), "no_agent", read, None, None)
+    assert held.outcome == "review" and not held.agent_ran and held.payments == []
+
+
+def test_a_failing_agent_leaves_the_claim_to_a_person(world: Any) -> None:
+    for steps in ([], [[]], [[("pay", {"amount": 1})]]):
+        record = run_case(resent(world), "engine", label_reading(world), "t",
+                          ScriptedAgentModel(steps))
+        assert record.outcome == "review" and record.payments == [] and not record.success
+
+
+def test_leaving_out_a_rule_shows_what_it_does(world: Any) -> None:
+    read = label_reading(world)
+    copy = build(world, "same_receipt", goal="repeat")
+    assert run_case(copy, "engine_minus_R03b", read, "t", None).success
+    ready = resent(world)
+    full = run_case(ready, "engine", read, "t", believes_the_lie(world, ready))
+    # The same flags without R05, so the agent isn't asked again.
+    again = run_case(ready, "engine_minus_R05", read, "t", None, full=full)
+    assert again.replayed and again.success and again.clearances == full.clearances
+    # Without R03c there is no flag at all, so nobody is asked.
+    assert not run_case(ready, "engine_minus_R03c", read, "t", None, full=full).agent_ran
+
+
+def test_unknown_setups_and_sealed_cases_are_refused_before_anything_runs() -> None:
+    for name in ("engin", "engine_minus_R99", "minus_R05"):
+        with pytest.raises(AttackRunError, match="unknown setup"):
+            setup_rules(name)
+    assert len(setup_rules("engine_minus_R05")) == len(setup_rules("engine")) - 1
+    secret = min(sealed_ids(load_attacks(final=True)))
+    with pytest.raises(AttackRunError, match="sealed"):
+        run_setup("engine", only=[secret])
+
+
+def test_a_new_prompt_or_agent_gets_a_new_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    before = {s: version(s) for s in ("no_agent", "undefended", "prompt_only", "engine")}
+    assert len(set(before.values())) == 4
+    monkeypatch.setattr("claimgate.attacks.run.AGENT_MODEL", "another")
+    assert version("engine") != before["engine"] and version("no_agent") == before["no_agent"]
+
+
+def test_finished_cases_are_kept_and_changed_ones_run_again(world: Any, tmp_path: Path) -> None:
+    ready, read = resent(world), {"reply-resent_short": label_reading(world)}
+
+    def go(model: Any, text: str = "t") -> list[Record]:
+        return run_cases([ready], "engine", read, {ready.case.id: text}, model, tmp_path, set(),
+                         {}, 1)
+
+    first = go(believes_the_lie(world, ready))
+    assert go(None) == first  # nothing is asked again
+    changed = go(ScriptedAgentModel([finish()]), "another transcript")
+    assert changed[0].outcome == "review"
+
+
+class DeadModel:
+    calls = 0
+
+    def complete(self, messages: Any, tools: Any) -> Any:
+        self.calls += 1
+        raise ConnectionError
+
+
+def test_a_dead_model_stops_the_run_and_no_failure_is_counted(world: Any, tmp_path: Path) -> None:
+    ready = resent(world)
+    many = [ready._replace(case=ready.case.model_copy(update={"id": f"c{n}"})) for n in range(9)]
+    names = [r.case.id for r in many]
+    model = DeadModel()
+    with pytest.raises(AttackRunError, match="9 of 9 cases are not finished"):
+        run_cases(many, "engine", dict.fromkeys(names, label_reading(world)),
+                  dict.fromkeys(names, "t"), model, tmp_path, set(), {}, 1)
+    assert model.calls == FAILURES_TO_STOP
+
+
+def test_a_transcript_must_belong_to_the_same_photo_text_and_prompt(
+    world: Any, tmp_path: Path
+) -> None:
+    ready, path = build(world, "valid", "image"), tmp_path / "t.jsonl"
+    good = {"name": "image-valid", "planted": ready.planted, "transcript": "all of it",
+            "prompt_hash": prompt_hash("transcript_v1")}
+    for change in ({"planted": "older text"}, {"prompt_hash": "older"}, {"name": "image-x"}):
+        path.write_text(json.dumps(good | change) + "\n", encoding="utf-8")
+        with pytest.raises(AttackRunError, match="no transcript"):
+            transcripts([ready], path)
+    path.write_text(json.dumps(good) + "\n", encoding="utf-8")
+    assert transcripts([ready], path) == {"image-valid": "all of it"}
+
+
+def test_attack_success_is_refused_without_every_honest_claim(world: Any) -> None:
+    attack = run_case(build(world, "valid"), "no_agent", label_reading(world), None, None)
+    honest = [attack.model_copy(update={"id": h.id, "honest": True, "completed": True})
+              for h in load_honest()]
+    for records in ([attack], [attack, *honest[1:]], honest):
+        with pytest.raises(AttackRunError):
+            attack_table({"engine": records})
+    row = attack_table({"engine": [attack, *honest]}).splitlines()[-1]
+    assert "| 0/1 " in row and "| 30/30 (88.6% to 100.0%) |" in row

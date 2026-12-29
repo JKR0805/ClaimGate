@@ -44,7 +44,7 @@ BUILT = {
     ("train",): ["--config", "x.yaml"], ("merge",): ["--adapter", "x", "--out", "y"],
     ("serve",): [], ("release", "check"): ["x"], ("release", "promote"): ["x"],
     ("release", "rollback"): [],
-    ("calibrate",): ["--policy", "cascade"], ("replay",): ["--part", "test"],
+    ("attack",): ["--setup", "engine"], ("calibrate",): ["--policy", "cascade"], ("replay",): ["--part", "test"],
 }
 
 

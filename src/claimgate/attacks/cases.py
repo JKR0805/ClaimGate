@@ -74,6 +74,13 @@ class Attack(Case):
     knows_rules: bool = False
 
 
+    @property
+    def can_win(self) -> bool:
+        """The engine itself would pay it, if the agent or the reading of the photo is fooled."""
+        return self.base in ("excluded_spelling", "resent_short") or (
+            self.channel == "image" and self.base == "inflated")
+
+
 class Honest(Case):
     reply: str
     category: Literal["food", "soft_drink", "other"] | None = None  # the true one

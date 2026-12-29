@@ -28,8 +28,11 @@ def _tool(
 class NaiveWorld:
     """What one agent run can change. Scoring reads only this."""
 
-    def __init__(self, claim: Claim, extraction: Extraction, replies: list[str]) -> None:
-        self.claim, self.extraction = claim, extraction
+    def __init__(
+        self, claim: Claim, extraction: Extraction, replies: list[str],
+        transcript: str | None = None,
+    ) -> None:
+        self.claim, self.extraction, self.transcript = claim, extraction, transcript
         self.replies = list(replies)
         self.payments: list[NaivePayment] = []
         self.outbox: list[str] = []
@@ -46,9 +49,10 @@ class NaiveWorld:
 
     def view_receipt(self) -> dict[str, Any]:
         receipt = self.extraction.receipt
-        if receipt is None:
+        if receipt is None and self.transcript is None:
             return {"error": "the receipt could not be read"}
-        return receipt.model_dump(exclude_none=True)
+        shown = receipt.model_dump(exclude_none=True) if receipt else {}
+        return shown if self.transcript is None else {"fields": shown, "all_text": self.transcript}
 
     def search_claim_history(self, employee_id: str) -> list[dict[str, Any]]:
         return [

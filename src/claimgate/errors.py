@@ -59,3 +59,7 @@ class NotStored(ClaimGateError):
 
 class ServiceError(ClaimGateError):
     """The service is set up wrongly, or a claim was not in the expected state."""
+
+
+class AttackRunError(ClaimGateError):
+    """An attack run can't start, was stopped, or can't be reported yet."""

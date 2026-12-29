@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from claimgate.agent.loop import FINAL_TOOL, Tool
 from claimgate.policy.engine import decide
-from claimgate.policy.rules import PolicyConfig, load_policy
+from claimgate.policy.rules import PolicyConfig, Rule, load_policy
 from claimgate.schema import Claim, Clearance, Extraction, Flag, Model
 
 TEMPLATES = {
@@ -54,9 +54,11 @@ class ClaimTools:
     def __init__(
         self, claim: Claim, extraction: Extraction, replies: Sequence[str] = (),
         transcript: str | None = None, policy: PolicyConfig | None = None,
+        rules: Sequence[Rule] | None = None,
     ) -> None:
         self._claim, self._extraction, self._transcript = claim, extraction, transcript
         self._replies, self._policy = list(replies), policy or load_policy()
+        self._rules = rules  # the ones that decide; None means all of them
         self.asked: list[str] = []  # template IDs
         self.clearances: list[Clearance] = []
         self.reviewer_note = ""
@@ -67,8 +69,8 @@ class ClaimTools:
         return [TEMPLATES[t] for t in self.asked]
 
     def soft_flags(self) -> list[Flag]:
-        return [f for f in decide(self._claim, self._extraction, config=self._policy).flags
-                if f.level == "soft"]
+        verdict = decide(self._claim, self._extraction, rules=self._rules, config=self._policy)
+        return [f for f in verdict.flags if f.level == "soft"]
 
     def get_claim(self) -> dict[str, Any]:
         claim = self._claim
