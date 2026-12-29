@@ -74,5 +74,10 @@ All outputs were valid. The micro F1 is from each run's best scoring point: step
 
 ## Merging an adapter
 
-Checked with pilot 1's adapter on 3 validation receipts: the merged model gave identical outputs. The full check on 20
-receipts is done with the adapter chosen after training.
+The chosen adapter (rank 8, 2e-4, seed 0) was merged into the model on 2026-12-29 and compared with the unmerged one
+on the first 20 clean validation receipts. **19 of 20 outputs are identical.**
+
+The other, `cord-validation-0016`, differs only in one item's count: the unmerged model wrote `"count":"1"` and the
+merged one left it out. At that point both models give `count` and `price` the same probability (0.499 each), so
+the choice is a tie. Merging rounds the 32-bit adapter into 16-bit weights, and a change that small is enough to tip
+it. The field score of the receipt is the same either way (3 right, 1 false positive, 1 missed).
