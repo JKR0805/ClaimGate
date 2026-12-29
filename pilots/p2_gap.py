@@ -66,7 +66,9 @@ def local_strong(model_id: str, first: Any, receipts: list[Any], out: Path, show
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--adapter", type=Path, help="repeat the pilot with a trained adapter")
+    parser.add_argument("--adapter", type=Path, help="repeat the pilot with a trained adapter, on clean receipts")
+    parser.add_argument("--clean", action="store_true",
+                        help="choose from the validation receipts with no copy in train")
     parser.add_argument("--small-only", action="store_true", help="leave the strong model for later")
     parser.add_argument("--strong-only", action="store_true", help="only collect strong outputs")
     parser.add_argument("--local-strong", metavar="MODEL", nargs="?", const=LOCAL_STRONG,
@@ -89,7 +91,9 @@ def main() -> None:
     from claimgate.train.train import adapter_hash
 
     validation = splits.load("validation")
-    usable = [e for e in validation if normalize_money(e.target.total) is not None]
+    clean = args.clean or args.adapter is not None
+    candidates = splits.load("validation", clean="train") if clean else validation
+    usable = [e for e in candidates if normalize_money(e.target.total) is not None]
     chosen = random.Random(SEED).sample(usable, RECEIPTS)[: args.limit]
     gold = {e.receipt_id: e.target for e in chosen}
     receipts = [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in chosen]
@@ -180,7 +184,7 @@ def main() -> None:
         return score(gold, {e.receipt_id: outputs[e.sha256].receipt for e in chosen}).as_dict()
 
     share = len(fixed) / len(small_wrong) if strong and small_wrong else None
-    name = "p2_adapter.json" if args.adapter else "p2.json"
+    name = "p2_adapter.json" if args.adapter else "p2_clean.json" if clean else "p2.json"
     if args.limit < RECEIPTS:
         name = "p2_trial.json"
     save(PILOT_RUNS, name, {
