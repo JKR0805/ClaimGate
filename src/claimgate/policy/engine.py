@@ -13,17 +13,23 @@ from claimgate.policy.rules import PolicyConfig, Rule, build_rules, load_policy
 from claimgate.schema import Authorization, Claim, Clearance, Extraction, Flag, Verdict
 
 
+def authorization_id(auth: Authorization) -> str:
+    """The ID that belongs to these contents. The ledger uses it to notice changed ones."""
+    parts = (auth.source, auth.claim_id, auth.amount, auth.payee_account, auth.policy_version,
+             auth.reviewer_id or "")
+    return hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:32]
+
+
 def _authorize(
     source: Literal["engine", "human"],
     claim: Claim, amount: int, reviewer_id: str | None, version: str,
 ) -> Authorization:
     """Always pays the employee's own account, never the one on the claim form."""
-    parts = (source, claim.claim_id, amount, claim.employee_account, version, reviewer_id or "")
-    return Authorization(
+    blank = Authorization(
         source=source, reviewer_id=reviewer_id, claim_id=claim.claim_id, amount=amount,
-        payee_account=claim.employee_account, policy_version=version,
-        authorization_id=hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:32],
+        payee_account=claim.employee_account, policy_version=version, authorization_id="",
     )
+    return blank.model_copy(update={"authorization_id": authorization_id(blank)})
 
 
 def _is_cleared(flag: Flag, cleared: Sequence[Clearance]) -> bool:

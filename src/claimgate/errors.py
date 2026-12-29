@@ -31,3 +31,7 @@ class StrongModelCheckFailed(ClaimGateError):
 
 class AuthorizationError(ClaimGateError):
     """An authorisation could not be created."""
+
+
+class LedgerError(ClaimGateError):
+    """The ledger refused an authorisation or a payment. Nothing was paid by that call."""
