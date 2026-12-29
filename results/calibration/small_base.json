@@ -1,0 +1,49 @@
+{
+ "policy": "small_base",
+ "small_method": "small_base",
+ "strong_method": null,
+ "kind": "min",
+ "policy_version": "policy-v1",
+ "splits_hash": "99534ef094e72256dbf0925834a2bdc1b90316c65966ec0629c119bd78048cd8",
+ "receipts": 192,
+ "order_file_sha256": "ceb7b37a8bbd7de8a0327d3cfb414f5cb2457cf0fda172c009ac7367ae7de105",
+ "alpha": 0.05,
+ "delta": 0.1,
+ "chosen": {
+  "threshold": 0.0,
+  "payments": 50,
+  "wrong": 0,
+  "p": 0.0769449752767133
+ },
+ "tried": [
+  {
+   "alpha": 0.05,
+   "steps": [
+    {
+     "threshold": 0.622433,
+     "payments": 46,
+     "wrong": 0,
+     "p": 0.09446824413773784
+    },
+    {
+     "threshold": 0.561691,
+     "payments": 49,
+     "wrong": 0,
+     "p": 0.08099471081759296
+    },
+    {
+     "threshold": 0.0,
+     "payments": 50,
+     "wrong": 0,
+     "p": 0.0769449752767133
+    },
+    {
+     "threshold": 0.67913,
+     "payments": 44,
+     "wrong": 0,
+     "p": 0.10467395472325523
+    }
+   ]
+  }
+ ]
+}

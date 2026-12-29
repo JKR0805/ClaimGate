@@ -1,0 +1,96 @@
+{
+ "policy": "cascade",
+ "small_method": "small_adapter:4b37a24a7b4a",
+ "strong_method": "strong:Qwen/Qwen3-VL-8B-Instruct",
+ "kind": "min",
+ "policy_version": "policy-v1",
+ "splits_hash": "99534ef094e72256dbf0925834a2bdc1b90316c65966ec0629c119bd78048cd8",
+ "receipts": 192,
+ "order_file_sha256": "06ed852b47dd06d327941518db0e6f68ac09c8d56fbea871207082dd271ea697",
+ "alpha": 0.075,
+ "delta": 0.1,
+ "chosen": {
+  "threshold": 0.0,
+  "payments": 77,
+  "wrong": 1,
+  "p": 0.01789973044296271
+ },
+ "tried": [
+  {
+   "alpha": 0.05,
+   "steps": [
+    {
+     "threshold": 0.950906,
+     "payments": 66,
+     "wrong": 1,
+     "p": 0.15150371206488134
+    }
+   ]
+  },
+  {
+   "alpha": 0.075,
+   "steps": [
+    {
+     "threshold": 0.950906,
+     "payments": 66,
+     "wrong": 1,
+     "p": 0.03700159957553929
+    },
+    {
+     "threshold": 0.0,
+     "payments": 77,
+     "wrong": 1,
+     "p": 0.01789973044296271
+    },
+    {
+     "threshold": 0.972949,
+     "payments": 65,
+     "wrong": 1,
+     "p": 0.03949106889718282
+    },
+    {
+     "threshold": 0.923145,
+     "payments": 66,
+     "wrong": 1,
+     "p": 0.03700159957553929
+    },
+    {
+     "threshold": 0.879259,
+     "payments": 70,
+     "wrong": 1,
+     "p": 0.028471904672434843
+    },
+    {
+     "threshold": 0.766321,
+     "payments": 71,
+     "wrong": 1,
+     "p": 0.026656388483807924
+    },
+    {
+     "threshold": 0.678494,
+     "payments": 74,
+     "wrong": 1,
+     "p": 0.02185678411752585
+    },
+    {
+     "threshold": 0.596546,
+     "payments": 74,
+     "wrong": 1,
+     "p": 0.02185678411752585
+    },
+    {
+     "threshold": 0.555906,
+     "payments": 73,
+     "wrong": 1,
+     "p": 0.02335526133397315
+    },
+    {
+     "threshold": 0.527936,
+     "payments": 75,
+     "wrong": 1,
+     "p": 0.020451705138542046
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,78 @@
+{
+ "policy": "small_adapter",
+ "small_method": "small_adapter:4b37a24a7b4a",
+ "strong_method": null,
+ "kind": "min",
+ "policy_version": "policy-v1",
+ "splits_hash": "99534ef094e72256dbf0925834a2bdc1b90316c65966ec0629c119bd78048cd8",
+ "receipts": 192,
+ "order_file_sha256": "57f19e2f364ffe579e082df8c3e2e08d4fdf2d108c467f4b69498554cf30d279",
+ "alpha": 0.075,
+ "delta": 0.1,
+ "chosen": {
+  "threshold": 0.0,
+  "payments": 71,
+  "wrong": 1,
+  "p": 0.026656388483807924
+ },
+ "tried": [
+  {
+   "alpha": 0.05,
+   "steps": [
+    {
+     "threshold": 0.0,
+     "payments": 71,
+     "wrong": 1,
+     "p": 0.12412660696548768
+    }
+   ]
+  },
+  {
+   "alpha": 0.075,
+   "steps": [
+    {
+     "threshold": 0.0,
+     "payments": 71,
+     "wrong": 1,
+     "p": 0.026656388483807924
+    },
+    {
+     "threshold": 0.527936,
+     "payments": 64,
+     "wrong": 0,
+     "p": 0.006808804982272893
+    },
+    {
+     "threshold": 0.596546,
+     "payments": 56,
+     "wrong": 0,
+     "p": 0.01270389903121331
+    },
+    {
+     "threshold": 0.555906,
+     "payments": 60,
+     "wrong": 0,
+     "p": 0.009300450043842877
+    },
+    {
+     "threshold": 0.678494,
+     "payments": 46,
+     "wrong": 0,
+     "p": 0.027702547358767596
+    },
+    {
+     "threshold": 0.766321,
+     "payments": 38,
+     "wrong": 0,
+     "p": 0.05168753774993687
+    },
+    {
+     "threshold": 0.879259,
+     "payments": 24,
+     "wrong": 0,
+     "p": 0.1539577607132733
+    }
+   ]
+  }
+ ]
+}

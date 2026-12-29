@@ -14,8 +14,9 @@ How a claim is routed is in `BUILD_SPEC.md` section 5.8. This file records the c
   ones.
 - **The perfect router chooses between the cascade's two models**, so it bounds the cascade, the random mix and each
   model alone. It isn't a bound for `ocr_rules` or `small_base`.
-- **Costs use L4 seconds.** The small model's times from the laptop are never used. Until it's timed on an L4, its cost
-  shows as "not measured".
+- **Costs use L4 seconds.** The small model's times from the laptop are never used. Without an L4 time, its cost
+  shows as "not measured". The times are in `results/l4_seconds.json`: the mean of 30 validation receipts on
+  2026-12-29, without the first, which includes warm-up.
 
 ## `min` or `first`
 
@@ -51,3 +52,46 @@ item in train, calibration and clean validation. The test part has not been look
 price can no longer be the forbidden ones. One validation claim changed, this one: it now forbids another word on the
 same receipt. No calibration claim changed. Results on validation from before the change are not comparable for this
 claim.
+
+## Calibration, 2026-12-29
+
+The order of thresholds was committed (`80508aa`) before any calibration claim was scored. Each policy was calibrated
+once, on 192 claims from 192 receipts. "Wrong" means more was paid than allowed.
+
+| Policy | Limits tried | Limit met | Threshold | Wrong / automatic payments |
+|---|---|---|---|---|
+| `small_base` | 5% | 5% | 0 | 0 / 50 |
+| `small_adapter` | 5%, 7.5% | 7.5% | 0 | 1 / 71 |
+| `cascade` | 5%, 7.5% | 7.5% | 0 | 1 / 77 |
+
+- **The trained adapter and the cascade missed the planned 5% limit.** With 1 wrong payment, at least 77 payments are
+  needed to pass at 5%. The adapter's first threshold had 71, and the cascade's had 66, so testing stopped there. The
+  cascade's threshold 0 had 77, but it was second in the order and could no longer be tested at 5%.
+- **The chosen threshold is 0 for all three**, so the confidence score decides nothing. What remains is the valid
+  output and the two checks, arithmetic and count.
+- **`small_base` passing 5% doesn't make it safer.** It made fewer payments and none of them was wrong. The difference
+  is one payment.
+- The wrong payment has not been looked at, because calibration data is only for choosing the threshold.
+
+## Policies on validation
+
+158 claims from 79 clean receipts, 79 of them valid. No policy made a wrong payment.
+
+| Policy | Valid claims paid | Automation | USD per 1,000 claims |
+|---|---|---|---|
+| `small_base` | 32 | 23.4% | 0.570 |
+| `small_adapter` | 54 | 39.2% | 0.460 |
+| `small_adapter_no_threshold` | 59 | 43.0% | 0.460 |
+| `strong_only` | 55 | 40.5% | 0.915 |
+| `cascade` | 59 | 42.4% | 0.657 |
+| `perfect_router` | 65 | 46.8% | 0.229 |
+
+- **The cascade pays 5 more valid claims than the calibrated adapter**, 6.3 points (95% interval 1.3 to 12.7), and
+  costs 43% more.
+- **It pays no more than the adapter alone without checks** (0 points, -5.1 to +5.1). It recovers the claims that its
+  own checks hold back.
+- **It doesn't beat random mixing here.** Sending a random 40% of claims to the strong model pays 60 valid claims for
+  0.591.
+- 15 of the 27 escalated claims were accepted after the strong model, 13 by arithmetic and 2 by agreement.
+- 0 wrong payments out of 59 is still compatible with a rate of about 5%. These receipts also set the order of
+  thresholds and chose the adapter, so the test part has to confirm all of this.
