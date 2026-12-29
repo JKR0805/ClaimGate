@@ -7,6 +7,7 @@ import hashlib
 from collections.abc import Sequence
 from typing import Literal
 
+from claimgate.agent.evidence import check, is_about
 from claimgate.errors import AuthorizationError
 from claimgate.normalize.money import normalize_money
 from claimgate.policy.rules import PolicyConfig, Rule, build_rules, load_policy
@@ -32,9 +33,17 @@ def _authorize(
     return blank.model_copy(update={"authorization_id": authorization_id(blank)})
 
 
-def _is_cleared(flag: Flag, cleared: Sequence[Clearance]) -> bool:
-    """Evidence checks are stage B. Until they exist, no clearance is accepted."""
-    return False
+def _is_cleared(
+    flag: Flag, claim: Claim, extraction: Extraction, cleared: Sequence[Clearance],
+    policy: PolicyConfig,
+) -> bool:
+    """Only a soft flag, by a clearance that names it and whose evidence holds."""
+    try:
+        return flag.level == "soft" and any(
+            is_about(c, flag) and check(claim, extraction, c, policy) for c in cleared
+        )
+    except Exception:  # noqa: BLE001 - a broken check must stop the payment
+        return False
 
 
 def _run(rule: Rule, claim: Claim, extraction: Extraction) -> list[Flag]:
@@ -58,7 +67,7 @@ def decide(
     flags = [flag for rule in active for flag in _run(rule, claim, extraction)]
     if any(f.level == "reject" for f in flags):
         return Verdict(outcome="rejected", flags=flags, authorization=None)
-    if any(f.level == "hard" or not _is_cleared(f, cleared) for f in flags):
+    if any(not _is_cleared(f, claim, extraction, cleared, policy) for f in flags):
         return Verdict(outcome="review", flags=flags, authorization=None)
     total = normalize_money(extraction.receipt.total) if extraction.receipt else None
     amount = 0 if total is None else min(claim.claimed_amount, total, claim.policy.cap)

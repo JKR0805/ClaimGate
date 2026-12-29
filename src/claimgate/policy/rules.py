@@ -23,6 +23,8 @@ class PolicyConfig(Model):
     duplicate_overlap: float
     possible_overlap: float
     item_similarity: float
+    clearance_limit: int
+    clearance_categories: list[str]
 
 
 class Rule(NamedTuple):

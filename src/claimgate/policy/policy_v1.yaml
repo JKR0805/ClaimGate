@@ -3,3 +3,6 @@ phash_limit: 8            # R03b: largest perceptual-hash distance that counts a
 duplicate_overlap: 0.9    # R03b: with an equal total
 possible_overlap: 0.5     # R03c: with an equal total
 item_similarity: 0.8      # R06 and R07: near match
+# Added on 2026-12-29 for the agent. Nothing decided without an agent depends on these two.
+clearance_limit: 100000   # the largest claim on which an agent may clear a soft flag
+clearance_categories: [food, soft_drink, other]   # for ITEM_AMBIGUOUS

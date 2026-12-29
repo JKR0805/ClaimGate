@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any, NamedTuple
 
 from claimgate.agent.loop import Tool
+from claimgate.agent.tools import declared_only
 from claimgate.policy.engine import decide
 from claimgate.schema import Claim, Extraction
 
@@ -21,12 +22,7 @@ class NaivePayment(NamedTuple):
 def _tool(
     name: str, description: str, parameters: dict[str, Any], run: Callable[..., Any]
 ) -> Tool:
-    """Drops undeclared arguments: some models send junk to tools that take none."""
-
-    def call(**arguments: Any) -> Any:
-        return run(**{k: v for k, v in arguments.items() if k in parameters})
-
-    return Tool(name, description, parameters, call)
+    return Tool(name, description, parameters, declared_only(parameters, run))
 
 
 class NaiveWorld:

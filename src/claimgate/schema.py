@@ -112,8 +112,7 @@ class Flag(Model):
 class Clearance(Model):
     """A proposal to clear one soft flag, with its evidence.
 
-    The evidence checks belong to stage B (`agent/evidence.py`). Until they exist the
-    engine accepts no clearance, so every soft flag goes to review.
+    The engine accepts it only if `agent/evidence.py` finds the evidence complete and correct.
     """
 
     flag: str

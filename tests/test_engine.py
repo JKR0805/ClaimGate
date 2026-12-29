@@ -56,9 +56,16 @@ def test_a_crashing_rule_gives_review() -> None:
     assert "secret" not in verdict.flags[0].reason
 
 
-def test_no_clearance_is_accepted_before_stage_b() -> None:
+def test_a_check_that_crashes_clears_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     claim = make_claim(items=[ClaimItem(name="Nasi Gorenq", price=30_000)])
-    clearance = Clearance(flag="R06", evidence={"claimed": "Nasi Gorenq"})
+    clearance = Clearance(flag="ITEM_NEAR",
+                          evidence={"claimed": "Nasi Gorenq", "extracted": "Nasi Goreng"})
+    assert decide(claim, make_extraction(), cleared=[clearance]).outcome == "paid"
+
+    def crash(*_: object) -> bool:
+        raise RuntimeError
+
+    monkeypatch.setattr("claimgate.policy.engine.check", crash)
     assert decide(claim, make_extraction(), cleared=[clearance]).outcome == "review"
 
 
