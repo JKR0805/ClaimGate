@@ -25,4 +25,8 @@ def build(method: str, adapter: Path | None = None) -> Extractor:
 
         name = f"{method}:{adapter_hash(adapter)[:12]}" if adapter else method
         return SmallExtractor(name, adapter=adapter, image_max_pixels=SMALL_IMAGE_PIXELS)
+    if method == "strong":
+        from claimgate.extract.strong import build_strong
+
+        return build_strong()
     raise ValueError(f"unknown method {method!r}")

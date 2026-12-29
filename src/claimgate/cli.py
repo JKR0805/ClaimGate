@@ -125,7 +125,7 @@ def _part(name: str) -> Part:
 
 PartOption = Annotated[str, typer.Option(help="train, calibration, validation or test")]
 PurposeOption = Annotated[str | None, typer.Option(help="needed for test")]
-MethodOption = Annotated[str, typer.Option(help="ocr_rules, donut, small_base or small_adapter")]
+MethodOption = Annotated[str, typer.Option(help="ocr_rules, donut, small_base, small_adapter or strong")]
 
 
 @app.command()
@@ -143,6 +143,10 @@ def extract(
     # Validation keeps only receipts without a copy in train.
     examples = load(_part(part), purpose, clean="train" if part == "validation" else None)[:limit]
     extractor = build(method, adapter)
+    if method == "strong":
+        from claimgate.extract.strong import check_probe
+
+        check_probe(extractor, load("validation"))
     results = run_all(
         extractor, [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in examples],
         settings.EXTRACTIONS_DIR / f"{part}.jsonl",

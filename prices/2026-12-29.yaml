@@ -1,0 +1,13 @@
+# A model on a rented GPU costs seconds on that GPU x usd_per_gpu_hour.
+# An entry marked `unpriced: true` is allowed during the pilots only.
+date: "2026-12-29"
+models:
+  nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b: {unpriced: true}
+  Qwen/Qwen3-VL-2B-Instruct: &l4
+    usd_per_gpu_hour: 0.273
+    gpu: L4
+    source: >-
+      2.73 Colab units an hour, measured on 2026-12-28, at 9.99 USD per 100 units. The unit price is from
+      press reports and a third-party page, not from Google's own page or an invoice.
+    date: "2026-12-28"
+  Qwen/Qwen3-VL-8B-Instruct: *l4

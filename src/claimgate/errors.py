@@ -25,5 +25,9 @@ class PriceMissing(ClaimGateError):
     """A model has no entry in the price file."""
 
 
+class StrongModelCheckFailed(ClaimGateError):
+    """The strong model misread the known total it is asked before a batch."""
+
+
 class AuthorizationError(ClaimGateError):
     """An authorisation could not be created."""

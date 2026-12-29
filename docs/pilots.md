@@ -84,6 +84,33 @@ the summary was copied from the notebook to `runs/pilots/p1_l4.txt`.
 - The untrained model's field F1 is 0.603, with 50 of 50 valid outputs and 90% exact totals.
 - 27 of 49 valid claims were paid. The rest went to review.
 
+## Pilot 2 again, with the trained adapter
+
+2026-12-29. 50 of the 81 clean validation receipts (seed 0), 268 claims, on the laptop. Both rows of small-model
+numbers use the same receipts, so they differ from the table above.
+
+| 50 clean receipts | Untrained | Trained (rank 8, 2e-4, seed 0) |
+|---|---|---|
+| Receipts read wrongly | 18 | 7 |
+| Exact totals | 90% | 100% |
+| All items exact | 40% | 74% |
+| Micro F1 over all fields | 0.620 | 0.895 |
+| Valid claims paid automatically | 25 of 50 | 39 of 50 |
+| Wrong automatic payments | 1 of 26 | 0 of 39 |
+
+- Training fixed 11 receipts and broke none. All 7 that are left have a wrong or missing item name.
+- **0 of 39 doesn't show that the rate is under 5%.** The script's wording for this result is "provisional: decide in
+  phase 3".
+- **The strong model is kept**, by the user's choice on 2026-12-29. It has read only 21 of these 50 receipts so far.
+  They include 5 of the 7 that the trained model gets wrong, and it reads 3 of those 5 correctly. So it fixes 3 to 5
+  of the 7, and the mark of a third is met either way. 7 receipts are few, so this is weak evidence.
+- Its expected benefit is more valid claims paid without review, not fewer wrong payments, because the trained model
+  made none here.
+- The run that should have read the other 29 stopped at its first question and cost 0.2 units. It asked for "the total
+  amount" of `cord-validation-0063`, which prints TOTAL 51,636 before tax and GRAND TOTAL 56,800. The answer, 51,636,
+  was a fair reading of the question. With the extraction prompt the model had read 56,800. The check now always uses
+  `cord-validation-0051`, which shows one total. The 29 receipts will be read in a later batch.
+
 ## Pilot 3: attacks work
 
 The same 20 attacks and 10 honest claims for both models. No case was reworded after seeing a result.

@@ -21,7 +21,8 @@ SMALL_MODEL = "Qwen/Qwen3-VL-2B-Instruct"
 SMALL_REVISION = "89644892e4d85e24eaac8bacfd4f463576704203"
 DONUT_MODEL = "naver-clova-ix/donut-base-finetuned-cord-v2"
 DONUT_REVISION = "8003d433113256b4ce3a0f5bf604b29ff78a7451"
-STRONG_MODEL = "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b"
+STRONG_MODEL = "Qwen/Qwen3-VL-8B-Instruct"
+STRONG_REVISION = "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
 STRONG_KEY_NAME = "NVIDIA_NIM_API_KEY"  # the name LiteLLM reads
 STRONG_KEY_ALIAS = "NVIDIA_API_KEY"
 

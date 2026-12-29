@@ -1,8 +1,6 @@
-"""The strong model, reached through LiteLLM."""
+"""The strong model (Qwen3-VL-8B): batches on a rented GPU, and lookup of their results."""
 
-import base64
-import time
-from io import BytesIO
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -10,13 +8,19 @@ import yaml
 from PIL import Image
 
 from claimgate import settings
-from claimgate.data.cord import sha256_file
-from claimgate.errors import PriceMissing
-from claimgate.extract.parse import parse_receipt
-from claimgate.extract.prompt import extract_prompt
-from claimgate.schema import Extraction, Failure
+from claimgate.errors import PriceMissing, StrongModelCheckFailed
+from claimgate.extract.base import RETRY, Extractor, load_extractions
+from claimgate.normalize.money import normalize_money
+from claimgate.schema import Example, Extraction
 
 MAX_PIXELS = 2_000_000
+MAX_NEW_TOKENS = 4096
+METHOD = f"strong:{settings.STRONG_MODEL}"
+
+# Asked before every batch. This receipt shows one total only. Others print a "total" before tax
+# and a "grand total" after it, and then the question has two fair answers.
+PROBE_RECEIPT = "cord-validation-0051"
+QUESTION = "What is the total amount printed on this receipt? Reply with the number only."
 
 
 def price_entry(model: str, allow_unpriced: bool, folder: Path | None = None) -> dict[str, Any]:
@@ -27,72 +31,76 @@ def price_entry(model: str, allow_unpriced: bool, folder: Path | None = None) ->
     entry = (yaml.safe_load(files[-1].read_text(encoding="utf-8"))["models"] or {}).get(model)
     if entry is None:
         raise PriceMissing(f"{model} has no entry in {files[-1].name}.")
-    if entry.get("unpriced") and not allow_unpriced:
-        raise PriceMissing(f"{model} is marked unpriced, which only the pilots may use.")
+    if entry.get("unpriced"):
+        if not allow_unpriced:
+            raise PriceMissing(f"{model} is marked unpriced, which only the pilots may use.")
+    elif missing := {"usd_per_gpu_hour", "gpu", "source", "date"} - set(entry):
+        raise PriceMissing(f"the price of {model} has no {', '.join(sorted(missing))}.")
     return dict(entry)
 
 
-def encode_image(path: Path) -> str:
-    """A JPEG data URL. Phone photos reach 12 megapixels, too large to send as PNG."""
-    with Image.open(path) as opened:
+def gpu_cost(latency_ms: float, entry: dict[str, Any]) -> float:
+    """USD for the time one call kept the GPU busy."""
+    return latency_ms / 3_600_000 * float(entry["usd_per_gpu_hour"])
+
+
+def build_strong() -> Extractor:
+    """The model itself. It needs more than 8 GB of GPU memory."""
+    from claimgate.extract.small import SmallExtractor
+
+    price_entry(settings.STRONG_MODEL, allow_unpriced=False)
+    return SmallExtractor(
+        METHOD, model_id=settings.STRONG_MODEL, revision=settings.STRONG_REVISION,
+        max_new_tokens=MAX_NEW_TOKENS, image_max_pixels=MAX_PIXELS,
+    )
+
+
+def ask_total(extractor: Any, image_path: Path) -> str:
+    from claimgate.extract.small import generate
+
+    with Image.open(image_path) as opened:
         image = opened.convert("RGB")
-    scale = (MAX_PIXELS / (image.width * image.height)) ** 0.5
-    if scale < 1:
-        image = image.resize((round(image.width * scale), round(image.height * scale)))
-    buffer = BytesIO()
-    image.save(buffer, format="JPEG", quality=92)
-    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
+    return generate(extractor.model, extractor.processor, image, QUESTION, 64)[0]
 
 
-class StrongExtractor:
-    def __init__(
-        self,
-        model: str = settings.STRONG_MODEL,
-        method: str = "strong",
-        timeout: float = 180.0,
-        max_tokens: int = 8192,
-        allow_unpriced: bool = False,
-    ) -> None:
-        price_entry(model, allow_unpriced)
-        settings.load_env()
-        self.model, self.method = model, method
-        self.timeout, self.max_tokens = timeout, max_tokens
-
-    def ask(self, image_path: Path, prompt: str) -> tuple[str, int, int]:
-        """Answer text, input tokens and output tokens."""
-        import litellm
-
-        response = litellm.completion(
-            model=self.model,
-            messages=[{
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": encode_image(image_path)}},
-                ],
-            }],
-            temperature=0, max_tokens=self.max_tokens, timeout=self.timeout, num_retries=2,
+def check_probe(
+    extractor: Any, examples: Iterable[Example], ask: Callable[[Any, Path], str] = ask_total
+) -> None:
+    """Stop before a batch if the model can't read one known total."""
+    probe = next(e for e in examples if e.receipt_id == PROBE_RECEIPT)
+    answer = ask(extractor, settings.resolve(probe.image_path))
+    read = normalize_money(answer)
+    if read is None or read != normalize_money(probe.target.total):
+        raise StrongModelCheckFailed(
+            f"the strong model read {answer!r}, not {probe.target.total!r}"
         )
-        usage = response.usage
-        text = response.choices[0].message.content or ""
-        return text, int(usage.prompt_tokens), int(usage.completion_tokens)
+
+
+class StoredStrong:
+    """Returns results a batch has stored. Colab can't serve requests, so nothing runs live.
+
+    Found by file name and not by image hash, because the bytes of a PNG differ between
+    machines. For a receipt the name is its ID. A re-photographed duplicate is named after its
+    claim and must be stored under that name, so it never gets the original photo's answer.
+    """
+
+    method = METHOD
+
+    def __init__(self, files: Iterable[Path]) -> None:
+        self.price = price_entry(settings.STRONG_MODEL, allow_unpriced=False)
+        self._stored: dict[str, Extraction] = {}
+        for path in files:
+            for (method, _), row in load_extractions(path).items():
+                # A failed call never hides an answer stored from another machine.
+                if method == METHOD and row.failure not in RETRY:
+                    self._stored[row.receipt_id] = row
 
     def extract(self, image_path: Path) -> Extraction:
-        import litellm
-
-        started = time.perf_counter()
-        raw, used, made = "", 0, 0
-        failure: Failure
-        try:
-            raw, used, made = self.ask(image_path, extract_prompt())
-            receipt, failure = parse_receipt(raw)
-        except litellm.exceptions.Timeout:
-            receipt, failure = None, "timeout"
-        except Exception:  # noqa: BLE001 - any provider failure is a typed failure
-            receipt, failure = None, "error"
+        """`latency_ms` is the time on the GPU, which the cost is based on."""
+        stored = self._stored.get(image_path.stem)
+        if stored is not None:
+            return stored
         return Extraction(
-            receipt_id=image_path.stem, image_sha256=sha256_file(image_path),
-            method=self.method, raw=raw, receipt=receipt, failure=failure,
-            input_tokens=used, output_tokens=made,
-            latency_ms=(time.perf_counter() - started) * 1000,
+            receipt_id=image_path.stem, image_sha256="", method=METHOD, raw="",
+            receipt=None, failure="error",
         )
