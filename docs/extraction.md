@@ -44,9 +44,33 @@ F1 differences, with both settings measured on the same resampled receipts:
 
 - **Rank 8 with 2e-4 is chosen by the rule set in the plan:** best validation F1, or the smaller rank if within
   noise. Both rank 32 runs score 0.011 higher, and both intervals include zero.
-- These intervals cover the choice of receipts, not the training seed. Seeds 1 and 2 measure that next.
+- These intervals cover the choice of receipts, not the training seed. The next section measures that.
 - The chosen setting's score is slightly flattering, because the setting and epoch were picked on these receipts.
 - The invalid rank 32 outputs (one receipt at 1e-4, two at 2e-4) left out an item's name. They count as misses.
+
+## Seeds and training set size
+
+Four more L4 runs with the chosen setting (rank 8, 2e-4), scored on the same 81 receipts. All ran for 114 steps.
+
+| Run | Receipts | Seed | Micro F1 (95% interval) | F1 at step 114 | Exact total | Exact items |
+|---|---|---|---|---|---|---|
+| **r8_lr2e-4 (kept)** | 600 | 0 | 0.888 (0.844 to 0.930) | 0.888 | 100% | 68% |
+| seed1 | 600 | 1 | 0.896 (0.855 to 0.932) | 0.896 | 100% | 67% |
+| seed2 | 600 | 2 | 0.897 (0.856 to 0.933) | 0.897 | 99% | 67% |
+| n300 | 300 | 0 | 0.890 (0.848 to 0.927) | 0.880 | 100% | 65% |
+| n150 | 150 | 0 | 0.866 (0.815 to 0.913) | 0.866 | 100% | 67% |
+
+All outputs were valid. The micro F1 is from each run's best scoring point: step 76 for n300, and step 114 for the others.
+
+- **Seeds matter little.** The mean over three seeds is 0.893, with a standard deviation of 0.005 and a range of 0.009.
+  Three seeds give only a rough idea of the spread.
+- **The seed 0 adapter is kept.** The other two score up to 0.009 higher, which is within noise, and picking a seed by
+  its validation score would only make that score more flattering.
+- **More receipts help less and less.** With seed 0, F1 at step 114 goes from 0.866 to 0.880 to 0.888. Going from 150
+  to 600 receipts adds 0.022 (-0.000 to +0.049), so even that gain is not clear of noise. The smaller sets were
+  trained with one seed only.
+- **Exact items does not improve with more receipts** (65% to 68% in all five runs). 25 of the 81 receipts have an item
+  error with all three seeds, so more data of the same kind is unlikely to fix them.
 
 ## Merging an adapter
 
