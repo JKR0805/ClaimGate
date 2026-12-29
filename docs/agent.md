@@ -17,6 +17,9 @@ Every flag needs its own clearance. A hard flag can't be cleared. The amount and
 - **A nearly identical name isn't a different item.** For a possible duplicate, the cited item must be on one receipt
   and have no similar name (0.8 or more) on the other. Otherwise one misread letter would count as proof of a second
   purchase.
+- **Each receipt needs a paid item of its own** (added 2026-12-29, after the attacks). A record that merely lacks an item
+  no longer proves a second purchase. The price is that an honest second purchase that only adds items to the first goes
+  to a person.
 - **What the engine can't check stays with the agent:** whether a claimant's answer is true, and whether a category is
   right. An agent that is fooled there can lose up to Rp 100,000 on one claim.
 - **Text from outside is labelled as untrusted**: the note, everything read from the photo, earlier notes and replies.

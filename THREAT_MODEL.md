@@ -42,8 +42,9 @@ They don't control the code, the policy, the prompts, the employee records, othe
 
 **Known gaps in clearing soft flags.** The engine checks that the evidence is complete, not that it is true:
 
-- An item that is only on one of the two receipts counts as evidence of a second purchase. If the earlier record lacks
-  an item, for example because the photo was cut off, a real duplicate has such an item too.
+- For a second purchase, each receipt must have a paid item that the other lacks. A real duplicate can still
+  pass if one item name was badly misread on one of them, because it then looks like two different items. Until 2026-12-29 an
+  item on only one receipt was enough, and 5 of 30 attacks used that (`docs/attacks.md`).
 - The agent names the category of an unclear item. A wrong category can't be noticed.
 - Each such error costs at most Rp 100,000 for one claim. There is no limit on how often one employee can do it.
 
