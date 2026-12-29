@@ -26,3 +26,23 @@ Written before any score was seen.
   definition: the total differs, or a labelled item has no match.
 - **Rule:** `first` is used only if its area is higher and the 95% interval of the paired difference, resampling
   receipts, excludes zero. Otherwise the default, `min`, stays.
+
+**Result, 2026-12-29: `min` stays.** 13 of the 81 receipts are read wrongly.
+
+| | `min` | `first` | `first` minus `min` (95% interval) |
+|---|---|---|---|
+| Trained adapter, 13 wrong | 0.725 | 0.740 | +0.015 (-0.191 to +0.190) |
+| Untrained model, 30 wrong | 0.631 | 0.639 | +0.008 (-0.119 to +0.135) |
+
+- Both scores separate wrong readings from correct ones only moderately. 0.5 would be guessing.
+- The arithmetic check fails on 8 of the trained adapter's 13 wrong readings and on 5 of its 68 correct ones.
+- **Small-model answers for calibration and results come from the laptop**, where the service will run. 5 of its 81
+  answers differ from the L4's, so the two aren't mixed. The L4 is used only to time the small model.
+
+## A claim that tests the wrong thing
+
+Without a threshold, the trained adapter makes 1 wrong payment out of 60 on the validation claims:
+`CLM-0c0e220bcd93`, on `cord-validation-0021`. The label lists "Discount BCA 15%" (-Rp 34,363) as an item, and the
+generator chose "discount" as the forbidden word. The adapter read the line as a discount, not as an item, so no rule
+fired. The reading is reasonable, and a discount is not a purchase a policy would forbid. It's the only negative-price
+item in train, calibration and clean validation. The test part has not been looked at.
