@@ -10,6 +10,7 @@ from PIL import Image
 from claimgate import settings
 from claimgate.errors import PriceMissing, StrongModelCheckFailed
 from claimgate.extract.base import Extractor, answers_by_name
+from claimgate.extract.prompt import extract_prompt
 from claimgate.normalize.money import normalize_money
 from claimgate.schema import Example, Extraction
 
@@ -62,6 +63,16 @@ def ask_total(extractor: Any, image_path: Path) -> str:
     with Image.open(image_path) as opened:
         image = opened.convert("RGB")
     return generate(extractor.model, extractor.processor, image, QUESTION, 64)[0]
+
+
+def transcribe(extractor: Any, image_path: Path) -> str:
+    """All visible text in a photo, for the agent. The policy engine never reads it."""
+    from claimgate.extract.small import generate
+
+    with Image.open(image_path) as opened:
+        image = opened.convert("RGB")
+    prompt = extract_prompt("transcript_v1")
+    return generate(extractor.model, extractor.processor, image, prompt, MAX_NEW_TOKENS)[0]
 
 
 def check_probe(
