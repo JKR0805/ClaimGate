@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt label check</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --accent: #2563eb; --ok: #15803d; --warn: #b45309; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; font: 16px/1.45 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1rem; margin: 0; }
+  header .space { flex: 1; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 34rem); min-height: 0; }
+  #photo { overflow: auto; border-right: 1px solid var(--line); background: #8882; }
+  #photo img { display: block; width: 100%; cursor: zoom-in; }
+  #photo.zoom img { width: 220%; cursor: zoom-out; }
+  #side { overflow: auto; padding: 1rem; }
+  button, input, select { font: inherit; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .main { background: var(--ok); color: #fff; border-color: transparent; font-weight: 600; }
+  input { width: 100%; min-width: 0; }
+  input.changed { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+  table { width: 100%; border-collapse: collapse; margin: .3rem 0 .6rem; }
+  th { text-align: left; font-size: .85rem; font-weight: 600; }
+  td { padding: .15rem .2rem .15rem 0; }
+  .total { display: block; margin: .8rem 0; font-weight: 600; }
+  .total input { margin-top: .2rem; font-size: 1.15rem; font-weight: 400; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; }
+  #state { font-weight: 600; }
+  #state.ok { color: var(--ok); } #state.corrected, #state.unreadable { color: var(--warn); }
+  details { margin-top: 1rem; }
+  @media (max-width: 800px) { body { height: auto; } main { grid-template-columns: 1fr; } #photo { max-height: 60vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Receipt label check</h1>
+  <button id="prev">← Previous</button>
+  <select id="pick" aria-label="Receipt"></select>
+  <button id="next">Next →</button>
+  <span id="progress" role="status"></span>
+  <span class="space"></span>
+  <button id="save">Download answers</button>
+  <button id="open">Load answers</button>
+  <input id="file" type="file" accept=".json" hidden>
+</header>
+<main>
+  <div id="photo"><img alt="Photo of the receipt"></div>
+  <section id="side">
+    <div><strong id="name"></strong> · <span id="state"></span></div>
+    <label class="total">Total<input id="total" autocomplete="off"></label>
+    <table>
+      <thead><tr><th>Item</th><th style="width:4.5rem">Count</th><th style="width:7.5rem">Price</th><th style="width:2.6rem"></th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+    <button id="add">Add an item</button> <button id="reset">Undo my changes</button>
+    <div class="row">
+      <button id="done" class="main"></button>
+      <button id="unreadable">Can't read the photo</button>
+    </div>
+    <details open>
+      <summary>What to check</summary>
+      <ul>
+        <li>Is the total the amount the customer had to pay?</li>
+        <li>Is every listed item on the receipt, with the right name and price?</li>
+        <li>Is a main item missing from the list?</li>
+        <li>Type values as printed. Full stops and commas in amounts don't matter.</li>
+        <li>Extras printed under a main item, such as "less sugar", are left out of the labels on purpose. Don't add them.</li>
+        <li>Click the photo to zoom.</li>
+      </ul>
+      <p>Your answers are saved in this browser after every change. "Download answers" also makes a copy at any time.</p>
+    </details>
+  </section>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const receipts = data.receipts, key = "claimgate-" + data.part + "-" + data.splits_hash;
+const $ = id => document.getElementById(id);
+let saved = JSON.parse(localStorage.getItem(key) || '{"answers":{},"drafts":{}}');
+let at = 0, form;
+
+const label = r => ({ total: r.total, items: r.items });
+const clone = x => JSON.parse(JSON.stringify(x));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const text = v => v === null ? "" : v;
+const value = v => v.trim() === "" ? null : v.trim();
+
+function store() {
+  try { localStorage.setItem(key, JSON.stringify(saved)); }
+  catch (e) { alert("The browser could not save. Use Download answers now."); }
+}
+function cleaned() {
+  return { total: form.total, items: form.items.filter(i => i.name || i.count || i.price) };
+}
+function changed() { return !same(cleaned(), label(receipts[at])); }
+
+function edited() {
+  const id = receipts[at].id;
+  delete saved.answers[id];
+  if (changed()) saved.drafts[id] = clone(form); else delete saved.drafts[id];
+  store(); status();
+}
+function status() {
+  const r = receipts[at], a = saved.answers[r.id];
+  const n = receipts.filter(x => saved.answers[x.id]).length;
+  $("progress").textContent = n + " of " + receipts.length + " checked" + (n === receipts.length ? ". All done, download the answers." : "");
+  $("state").textContent = a ? { ok: "checked, correct", corrected: "checked, corrected", unreadable: "marked as unreadable" }[a.status] : "not checked yet";
+  $("state").className = a ? a.status : "";
+  $("done").textContent = changed() ? "Save my correction, next" : "All correct, next";
+  [...$("pick").options].forEach((o, i) => { o.textContent = (saved.answers[receipts[i].id] ? "✓ " : "   ") + (i + 1) + ". " + receipts[i].id; });
+}
+function field(object, name, original, title) {
+  const input = document.createElement("input");
+  input.value = text(object[name]); input.autocomplete = "off"; input.setAttribute("aria-label", title);
+  const mark = () => input.classList.toggle("changed", !same(value(input.value), original === undefined ? null : original));
+  input.oninput = () => { object[name] = name === "name" ? input.value.trim() : value(input.value); mark(); edited(); };
+  mark();
+  return input;
+}
+function show() {
+  const r = receipts[at], a = saved.answers[r.id];
+  form = clone(saved.drafts[r.id] || (a && a.reading) || label(r));
+  $("name").textContent = r.id; $("pick").value = at;
+  const img = $("photo").querySelector("img");
+  img.src = r.image; $("photo").className = ""; $("photo").scrollTo(0, 0);
+  const total = $("total");
+  total.value = text(form.total);
+  const mark = () => total.classList.toggle("changed", !same(value(total.value), r.total));
+  total.oninput = () => { form.total = value(total.value); mark(); edited(); };
+  mark(); rows(); status();
+}
+function rows() {
+  const r = receipts[at];
+  $("items").replaceChildren(...form.items.map((item, i) => {
+    const row = document.createElement("tr"), was = r.items[i] || {};
+    for (const [name, title] of [["name", "Item"], ["count", "Count"], ["price", "Price"]]) {
+      const cell = document.createElement("td");
+      cell.append(field(item, name, was[name], title + " " + (i + 1))); row.append(cell);
+    }
+    const cell = document.createElement("td"), remove = document.createElement("button");
+    remove.textContent = "✕"; remove.setAttribute("aria-label", "Remove item " + (i + 1));
+    remove.onclick = () => { form.items.splice(i, 1); rows(); edited(); };
+    cell.append(remove); row.append(cell);
+    return row;
+  }));
+}
+function go(to) { at = Math.max(0, Math.min(receipts.length - 1, to)); show(); }
+function answer(a) {
+  const id = receipts[at].id;
+  saved.answers[id] = a; delete saved.drafts[id]; store();
+  if (at === receipts.length - 1) show(); else go(at + 1);
+}
+$("done").onclick = () => {
+  const reading = cleaned();
+  if (reading.items.some(i => !i.name)) { alert("An item has no name."); return; }
+  answer(changed() ? { status: "corrected", reading } : { status: "ok" });
+};
+$("unreadable").onclick = () => answer({ status: "unreadable" });
+$("add").onclick = () => { form.items.push({ name: "", count: null, price: null }); rows(); $("items").lastChild.querySelector("input").focus(); };
+$("reset").onclick = () => { const id = receipts[at].id; delete saved.answers[id]; delete saved.drafts[id]; store(); show(); };
+$("prev").onclick = () => go(at - 1);
+$("next").onclick = () => go(at + 1);
+$("pick").onchange = e => go(Number(e.target.value));
+$("photo").querySelector("img").onclick = () => $("photo").classList.toggle("zoom");
+$("save").onclick = () => {
+  const drafts = Object.keys(saved.drafts).length;
+  if (drafts) alert(drafts + " receipts have changes that you haven't saved with the green button. They are not in the file.");
+  const body = JSON.stringify({ part: data.part, splits_hash: data.splits_hash, answers: saved.answers }, null, 1);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+  link.download = "claimgate_" + data.part + "_labels.json"; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+};
+$("open").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  try {
+    const found = JSON.parse(await e.target.files[0].text());
+    if (found.splits_hash !== data.splits_hash || found.part !== data.part) throw new Error("it belongs to another set of receipts");
+    if (Object.keys(saved.answers).length && !confirm("Replace the answers saved in this browser?")) return;
+    saved = { answers: found.answers, drafts: {} }; store(); show();
+  } catch (error) { alert("This file can't be used: " + error.message); }
+  finally { e.target.value = ""; }
+};
+receipts.forEach((r, i) => $("pick").add(new Option("", i)));
+const first = receipts.findIndex(r => !saved.answers[r.id]);
+go(first < 0 ? 0 : first);
+</script>
+</body>
+</html>

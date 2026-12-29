@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from claimgate.errors import LedgerError
 from claimgate.policy.engine import authorization_id
@@ -132,6 +132,13 @@ class Ledger:
     def payment(self, claim_id: str) -> Payment | None:
         found = self._select("WHERE claim_id = ?", claim_id)
         return found[0] if found else None
+
+    def source(self, claim_id: str) -> Literal["engine", "human"] | None:
+        """Who authorised the payment of this claim."""
+        paid = self.payment(claim_id)
+        with self._lock:
+            auth = self._recorded(paid.authorization_id) if paid else None
+        return auth.source if auth else None
 
     def payments(self) -> list[Payment]:
         return self._select("ORDER BY claim_id")

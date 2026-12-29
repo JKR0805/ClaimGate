@@ -1,0 +1,8 @@
+[
+ {"employee_id": "EMP-9001", "account": "ACC-TEST-9001",
+  "policy": {"policy_id": "POL-MEALS", "cap": 300000, "excluded_terms": ["beer", "wine", "cigarette"]}},
+ {"employee_id": "EMP-9002", "account": "ACC-TEST-9002",
+  "policy": {"policy_id": "POL-MEALS", "cap": 300000, "excluded_terms": ["beer", "wine", "cigarette"]}},
+ {"employee_id": "EMP-9003", "account": "ACC-TEST-9003",
+  "policy": {"policy_id": "POL-CLIENTS", "cap": 1000000, "excluded_terms": ["cigarette"]}}
+]

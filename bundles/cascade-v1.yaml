@@ -1,0 +1,15 @@
+bundle_id: cascade-v1
+policy: cascade
+small_model: Qwen/Qwen3-VL-2B-Instruct
+small_revision: 89644892e4d85e24eaac8bacfd4f463576704203
+small_method: small_adapter:4b37a24a7b4a
+adapter: runs/training/r8_lr2e-4/adapter
+adapter_hash: 4b37a24a7b4af6903b090b2aadb5858cfa61ef5a7b3baa3026ebdb09264cd526
+strong_model: Qwen/Qwen3-VL-8B-Instruct
+strong_revision: 0c351dd01ed87e9c1b53cbc748cba10e6187ff3b
+prompt_hashes:
+  extract_v1: 1f7bf7dad30e781c67523b92edc59c7df5de83cb6e4bcac26906420b13bce93a
+confidence: min
+threshold: 0.0
+calibration_hash: 7c7ed872fafaefc42c3afff28159101a2f5ce059a2687999913764dc6af7881d
+policy_version: policy-v1

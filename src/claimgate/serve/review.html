@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claims to review</title>
+<style nonce="__NONCE__">
+  :root { color-scheme: light dark; --line: #8886; --accent: #2563eb; --ok: #15803d; --bad: #b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 75rem; padding: 1rem; font: 16px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 1.3rem; margin: 0 0 .3rem; }
+  article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2rem; border-top: 1px solid var(--line); padding: 1.2rem 0; }
+  .photo { max-height: 75vh; overflow: auto; border: 1px solid var(--line); }
+  .photo img { display: block; width: 100%; cursor: zoom-in; }
+  .photo.zoom img { width: 220%; cursor: zoom-out; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  h3 { font-size: .95rem; margin: 1rem 0 .2rem; }
+  p, ul { margin: .2rem 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .2rem .5rem .2rem 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  th:last-child, td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+  blockquote { margin: .2rem 0; padding: .4rem .8rem; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-top: 1.2rem; }
+  button, input { font: inherit; padding: .45rem .8rem; border: 1px solid var(--line); border-radius: 6px; }
+  button { cursor: pointer; } button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .approve { background: var(--ok); color: #fff; border-color: transparent; }
+  .reject { color: var(--bad); border-color: var(--bad); background: none; }
+  .actions label { font-weight: 600; } .actions input { display: block; width: 11rem; font-weight: 400; }
+  .message { flex-basis: 100%; min-height: 1.4em; }
+  @media (max-width: 800px) { article { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Claims to review</h1>
+<p id="count"></p>
+<main id="claims"></main>
+<script id="data" type="application/json" nonce="__NONCE__">__DATA__</script>
+<script nonce="__NONCE__">
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const money = n => n === null ? "not readable" : "Rp " + n.toLocaleString("en-US");
+// Everything is added as text, never as HTML.
+function make(tag, content, name) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (name) node.className = name;
+  return node;
+}
+function table(rows, shown) {
+  const out = make("table"), head = make("tr");
+  head.append(make("th", "Item"), make("th", "Price")); out.append(head);
+  for (const r of rows) { const line = make("tr"); line.append(make("td", r.name), make("td", shown(r.price))); out.append(line); }
+  return out;
+}
+function show(c) {
+  const box = make("article"), photo = make("div", undefined, "photo"), side = make("section");
+  const image = make("img"); image.src = c.photo; image.alt = "Receipt sent with claim " + c.claim_id;
+  image.onclick = () => photo.classList.toggle("zoom"); photo.append(image);
+  side.append(make("h2", c.claim_id + ", employee " + c.employee_id));
+  side.append(make("p", "Claimed " + money(c.claimed) + ". Policy limit " + money(c.cap) + "."));
+  side.append(make("p", "Never paid for: " + (c.excluded.join(", ") || "nothing listed") + "."));
+  if (!c.own_account) side.append(make("p", "The form names another account. An approval still pays the employee's own account."));
+  side.append(make("h3", "Why it needs a person")); const why = make("ul");
+  for (const f of c.flags) {
+    const extra = Object.entries(f.data).filter(([k]) => k !== "code").map(([k, v]) => k.replaceAll("_", " ") + ": " + v).join(", ");
+    why.append(make("li", f.rule + ": " + f.reason + (extra ? " (" + extra + ")" : "")));
+  }
+  side.append(why, make("h3", "Claimed items"), table(c.items, money));
+  side.append(make("h3", "Read from the photo by the model"));
+  if (c.read) side.append(table(c.read.items, p => p ?? "not read"), make("p", "Total: " + (c.read.total ?? "not read")));
+  else side.append(make("p", "Nothing could be read."));
+  if (c.note) side.append(make("h3", "Note from the claimant, not checked"), make("blockquote", c.note));
+  const actions = make("div", undefined, "actions"), label = make("label", "Amount to pay"), amount = make("input");
+  amount.type = "number"; amount.min = 1; amount.max = c.limit; amount.step = 1; label.append(amount);
+  const yes = make("button", "Approve this amount", "approve"), no = make("button", "Reject", "reject"), message = make("p", "At most " + money(c.limit) + ".", "message");
+  message.setAttribute("role", "status");
+  async function send(body, done) {
+    yes.disabled = no.disabled = true; message.textContent = "Saving…";
+    try {
+      const r = await fetch("/claims/" + encodeURIComponent(c.claim_id) + "/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const answer = await r.json();
+      if (r.ok) { message.textContent = done; amount.disabled = true; return; }
+      message.textContent = "Not saved: " + answer.detail + ".";
+    } catch { message.textContent = "Not saved: the service did not answer. Reload the page to see the claim's state."; }
+    yes.disabled = no.disabled = false;
+  }
+  yes.onclick = () => {
+    const n = Number(amount.value);
+    if (!Number.isInteger(n) || n < 1 || n > c.limit) { message.textContent = "Enter a whole amount from 1 to " + c.limit.toLocaleString("en-US") + "."; amount.focus(); return; }
+    send({ action: "approve", amount: n }, "Paid " + money(n) + ".");
+  };
+  no.onclick = () => send({ action: "reject" }, "Rejected.");
+  actions.append(label, yes, no, message); side.append(actions); box.append(photo, side);
+  return box;
+}
+document.getElementById("count").textContent = data.waiting === 0 ? "No claim is waiting."
+  : data.waiting + (data.waiting === 1 ? " claim is" : " claims are") + " waiting" + (data.claims.length < data.waiting ? ". The oldest " + data.claims.length + " are shown." : ".");
+document.getElementById("claims").append(...data.claims.map(show));
+</script>
+</body>
+</html>

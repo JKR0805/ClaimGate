@@ -39,3 +39,23 @@ class LedgerError(ClaimGateError):
 
 class CalibrationError(ClaimGateError):
     """Calibration was run on the wrong claims, without some answers, or a second time."""
+
+
+class BundleError(ClaimGateError):
+    """A release bundle doesn't match its files, or a release step was refused."""
+
+
+class BreakerOpen(ClaimGateError):
+    """The strong model failed too often, so it is not called for a while."""
+
+
+class BudgetSpent(ClaimGateError):
+    """The next call could pass the spending limit."""
+
+
+class NotStored(ClaimGateError):
+    """There is no stored answer for this image. Says nothing about the model's health."""
+
+
+class ServiceError(ClaimGateError):
+    """The service is set up wrongly, or a claim was not in the expected state."""

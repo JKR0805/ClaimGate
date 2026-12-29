@@ -1,0 +1,15 @@
+bundle_id: small-base-v1
+policy: small_base
+small_model: Qwen/Qwen3-VL-2B-Instruct
+small_revision: 89644892e4d85e24eaac8bacfd4f463576704203
+small_method: small_base
+adapter: null
+adapter_hash: null
+strong_model: null
+strong_revision: null
+prompt_hashes:
+  extract_v1: 1f7bf7dad30e781c67523b92edc59c7df5de83cb6e4bcac26906420b13bce93a
+confidence: min
+threshold: 0.0
+calibration_hash: a049ca615ed4472a83680a63dc80b3388154c84ca156a15703222004a8bf892d
+policy_version: policy-v1

@@ -3,6 +3,7 @@
 Only the scoring and the perfect router look at the truth.
 """
 
+import hashlib
 import json
 import math
 import random
@@ -247,6 +248,47 @@ def saved_threshold(policy: str, small_method: str | None) -> Threshold | str:
     if saved["small_method"] != small_method:
         return "calibrated with another adapter"
     return Threshold(saved["chosen"]["threshold"], saved["kind"])
+
+
+class ReleaseRow(NamedTuple):
+    """How one bundle handled one claim, without the truth itself."""
+
+    claim_id: str
+    receipt_id: str
+    category: str
+    metrics: dict[str, float]
+
+
+def release_rows(
+    small_method: str, with_strong: bool, threshold: float, kind: Kind
+) -> tuple[list[ReleaseRow], str]:
+    """The claims of the clean validation receipts, and a hash of those claims.
+
+    A missing answer stops the check, because it would look like a claim sent to a person.
+    """
+    receipts = {e.receipt_id for e in load("validation", clean="train")}
+    truth = load_truth("validation", settings.CLAIMS_DIR)
+    pairs = [(c, truth[c.claim_id]) for c in load_claims("validation", settings.CLAIMS_DIR)
+             if c.receipt_id in receipts]
+    stored = answers_by_name([settings.EXTRACTIONS_DIR / "validation.jsonl"])
+    small = stored.get(small_method, {})
+    require_all(pairs, small, small_method)
+    strong = None
+    if with_strong:
+        strong = stored.get(f"strong:{settings.STRONG_MODEL}", {})
+        require_all(pairs, strong, "the strong model")
+    outcomes = tiered([c for c, _ in pairs], small, strong, Threshold(threshold, kind),
+                      lambda call: 0.0)
+    rows = []
+    for (claim, known), outcome in zip(pairs, outcomes, strict=True):
+        decided = Decided(outcome, known, claim.claimed_amount)
+        rows.append(ReleaseRow(
+            claim.claim_id, claim.receipt_id, "valid" if known.kind == "valid" else "invalid",
+            {"wrong_payment": float(is_wrong(decided)), "correct": float(is_correct(decided)),
+             "automatic_payment": float(outcome.outcome == "paid")},
+        ))
+    body = "\n".join(c.model_dump_json() + t.model_dump_json() for c, t in pairs)
+    return rows, hashlib.sha256(body.encode()).hexdigest()
 
 
 def replay_part(part: Part, purpose: str | None = None) -> str:

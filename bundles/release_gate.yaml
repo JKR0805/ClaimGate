@@ -1,0 +1,10 @@
+# Used by `claimgate release check`, on the 158 claims of the clean validation receipts.
+# Set on 2026-12-29, after the validation results of the first three policies had been seen.
+n_resamples: 10000
+seed: 0
+rules:
+  # Per claim, not per payment, because the number of payments changes between bundles.
+  # With this many claims, one more wrong payment than the stable bundle is enough to fail.
+  - {metric: wrong_payment, mode: non_inferiority, direction: lower, margin: 0.01, alpha: 0.05}
+  # Valid claims paid in full, without a person.
+  - {metric: correct, category: valid, mode: non_inferiority, margin: 0.05, alpha: 0.05}

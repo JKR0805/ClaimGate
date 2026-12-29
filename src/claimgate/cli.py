@@ -2,19 +2,19 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 
 import typer
 
 from claimgate import settings
-from claimgate.errors import PilotsNotDone
+from claimgate.errors import BundleError, PilotsNotDone, ServiceError
 from claimgate.pilots import pilot_problems, require_pilots
 from claimgate.schema import Part
 
 app = typer.Typer(no_args_is_help=True, help="ClaimGate")
 data_app = typer.Typer(no_args_is_help=True, help="Dataset commands")
 pilots_app = typer.Typer(no_args_is_help=True, help="Pilot status")
-release_app = typer.Typer(no_args_is_help=True, help="Release bundles (stage B)")
+release_app = typer.Typer(no_args_is_help=True, help="Release bundles")
 external_app = typer.Typer(no_args_is_help=True, help="External benchmarks (stage B)")
 app.add_typer(data_app, name="data")
 app.add_typer(pilots_app, name="pilots")
@@ -22,11 +22,7 @@ app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
 STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (app, "serve", ("serve",)),
     (app, "attack", ("attack",)),
-    (release_app, "check", ("release", "check")),
-    (release_app, "promote", ("release", "promote")),
-    (release_app, "rollback", ("release", "rollback")),
     (external_app, "agentdojo", ("external", "agentdojo")),
     (external_app, "reimburse", ("external", "reimburse")),
 ]
@@ -115,6 +111,28 @@ def data_claims(
     typer.echo(f"{len(claims)} claims from {len(examples)} receipts")
 
 
+@data_app.command("check-labels")
+def data_check_labels(
+    part: Annotated[str, typer.Option(help="the part to check")] = "test",
+    answers: Annotated[Path | None, typer.Option(help="import the file the page made")] = None,
+) -> None:
+    """Make a page for checking labels by hand, or import its answers. No model is involved."""
+    _gate()
+    from claimgate.data.label_check import import_answers, write_page
+    from claimgate.data.splits import load
+
+    chosen = _part(part)
+    purpose = "import hand-checked labels" if answers else "page for checking labels by hand"
+    examples = load(chosen, purpose)
+    if answers is None:
+        page = write_page(chosen, examples, settings.ROOT / "runs" / "label_check" / f"{part}.html")
+        typer.echo(f"wrote {page} with {len(examples)} receipts")
+        return
+    result = import_answers(answers, examples, settings.ROOT / "data" / f"{part}_corrections.json")
+    typer.echo(f"{result.checked} checked, {len(result.corrections)} corrected, "
+               f"{len(result.unreadable)} unreadable")
+
+
 def _part(name: str) -> Part:
     if name not in ("train", "calibration", "validation", "test"):
         raise typer.BadParameter(f"unknown part {name!r}")
@@ -198,6 +216,77 @@ def replay(part: PartOption, purpose: PurposeOption = None) -> None:
     from claimgate.route.replay import replay_part
 
     typer.echo(replay_part(_part(part), purpose))
+
+
+@app.command()
+def serve(
+    port: Annotated[int, typer.Option()] = 8000,
+    budget: Annotated[float, typer.Option(help="spending limit for the strong model, USD")] = 1.0,
+) -> None:
+    """Run the service on this computer only. Needs a key for claimants and one for reviewers."""
+    _gate()
+    import uvicorn
+
+    from claimgate.serve.app import build_service, create_app
+
+    try:
+        service = build_service(budget)
+    except (BundleError, ServiceError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+    uvicorn.run(create_app(service), host="127.0.0.1", port=port, workers=1)
+
+
+@release_app.command("check")
+def release_check(candidate: str) -> None:
+    """Compare a bundle with the stable one on the validation claims, through EvalForge's gate."""
+    _gate()
+    from claimgate.serve.bundle import release_check as run
+
+    try:
+        result = run(candidate)
+    except BundleError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+    typer.echo(f"{'PASSED' if result.passed else 'BLOCKED'}: {candidate} against {result.stable}")
+    for reason in result.reasons:
+        typer.echo(f"  {reason}")
+    for name, counts in result.wrong_payments.items():
+        typer.echo(f"  {name}: {counts} automatic payments were wrong")
+    raise typer.Exit(0 if result.passed else 2)
+
+
+@release_app.command("promote")
+def release_promote(
+    candidate: str,
+    to: Annotated[str, typer.Option(help="stable, shadow or partial")] = "stable",
+    share: Annotated[float, typer.Option(help="of the claims, for partial")] = 0.0,
+) -> None:
+    """Release a bundle that passed its check."""
+    _gate()
+    from claimgate.serve.bundle import promote
+
+    if to not in ("stable", "shadow", "partial"):
+        raise typer.BadParameter("--to is stable, shadow or partial")
+    try:
+        active = promote(candidate, cast(Literal["stable", "shadow", "partial"], to), share)
+    except BundleError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+    typer.echo(active.model_dump_json())
+
+
+@release_app.command("rollback")
+def release_rollback() -> None:
+    """Withdraw the candidate, or return to the previous stable bundle if there is none."""
+    _gate()
+    from claimgate.serve.bundle import rollback
+
+    try:
+        typer.echo(rollback().model_dump_json())
+    except BundleError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
 
 
 @app.command()

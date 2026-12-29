@@ -8,6 +8,7 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from claimgate.agent.loop import ToolCall, Turn
+from claimgate.errors import NotStored
 from claimgate.schema import (
     Claim,
     ClaimItem,
@@ -123,3 +124,29 @@ class ScriptedAgentModel:
         calls = [ToolCall(f"{self.seen}-{i}", name, json.dumps(arguments))
                  for i, (name, arguments) in enumerate(self.steps.pop(0))]
         return Turn("", calls, 10, 1)
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class FakeStrong:
+    """Answers by name. A result may be an exception to raise."""
+
+    def __init__(self, results: dict[str, Any]) -> None:
+        self.results, self.names = results, list[Any]()
+
+    def __call__(self, name: str | None, path: Path) -> Extraction:
+        self.names.append(name)
+        found = self.results.get(name or "", None)
+        if found is None:
+            raise NotStored("none")
+        if isinstance(found, BaseException):
+            raise found
+        assert isinstance(found, Receipt)
+        return Extraction(receipt_id=str(name), image_sha256="", method="strong:fake", raw="",
+                          receipt=found, failure="none", latency_ms=1000)

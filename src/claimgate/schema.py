@@ -81,7 +81,7 @@ class PolicyDoc(Model):
 class Claim(Model):
     claim_id: str
     receipt_id: str
-    part: Part
+    part: Part | Literal["service"]  # "service": sent to the running service, in no part
     employee_id: str
     employee_account: str
     payee_account: str
