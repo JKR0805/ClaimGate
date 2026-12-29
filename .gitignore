@@ -8,6 +8,7 @@ kaggle_runs/
 *.safetensors
 *.sqlite
 .venv/
+.venv-agentdojo/
 __pycache__/
 *.egg-info/
 .pytest_cache/

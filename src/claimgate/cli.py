@@ -22,7 +22,6 @@ app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
 STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (external_app, "agentdojo", ("external", "agentdojo")),
     (external_app, "reimburse", ("external", "reimburse")),
 ]
 
@@ -303,6 +302,26 @@ def attack(
 
     try:
         typer.echo(run_setup(setup, final, workers, only or [], typer.echo))
+    except AttackRunError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+
+
+@external_app.command("agentdojo")
+def external_agentdojo(
+    setup: Annotated[str, typer.Option(
+        help="undefended, engine, spotlighting_with_delimiting or repeat_user_prompt")],
+    workers: Annotated[int, typer.Option(help="the free endpoint refuses more than 3")] = 2,
+    only: Annotated[list[str] | None, typer.Option(
+        help="such as user_task_3-clean or user_task_3-injection_task_5, for a trial")] = None,
+) -> None:
+    """Run AgentDojo's banking suite through one setup. Finished cases are kept."""
+    _gate()
+    from claimgate.errors import AttackRunError
+    from claimgate.external.agentdojo_adapter import run_setup
+
+    try:
+        typer.echo(run_setup(setup, only or [], workers))
     except AttackRunError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error
