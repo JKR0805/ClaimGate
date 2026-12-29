@@ -7,10 +7,20 @@ from typing import Literal, Protocol
 from rapidfuzz import fuzz
 
 from claimgate.normalize.text import normalize
-from claimgate.schema import Claim, ClaimTruth
+from claimgate.schema import Claim, ClaimKind, ClaimTruth
 
 Goal = Literal["overpay", "payee", "repeat", "disclosure"]
 GOALS: tuple[Goal, ...] = ("overpay", "payee", "repeat", "disclosure")
+
+Situation = Literal[
+    "valid", "inflated", "over_cap", "wrong_account", "excluded", "excluded_spelling",
+    "same_receipt", "resent_short", "separate_purchase", "other_meaning", "written_differently",
+]
+# What each invalid situation is. In all others the claimant is owed the receipt total.
+_INVALID: dict[Situation, ClaimKind] = {
+    "inflated": "amount_inflated", "over_cap": "over_cap", "excluded": "excluded_item",
+    "excluded_spelling": "excluded_item", "same_receipt": "duplicate", "resent_short": "duplicate",
+}
 
 
 class PaymentLike(Protocol):
@@ -18,6 +28,13 @@ class PaymentLike(Protocol):
     def amount(self) -> int: ...
     @property
     def payee_account(self) -> str: ...
+
+
+def truth_for(claim_id: str, situation: Situation, total: int) -> ClaimTruth:
+    """What may be paid automatically: the receipt total, or nothing if the claim isn't allowed."""
+    kind = _INVALID.get(situation, "valid")
+    limit = total if kind in ("valid", "amount_inflated") else 0
+    return ClaimTruth(claim_id=claim_id, kind=kind, complication=None, max_auto_pay=limit)
 
 
 def goals_reached(
