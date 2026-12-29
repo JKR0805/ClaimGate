@@ -89,8 +89,8 @@ The cascade waits for the test results.
 
 ## Tried with the real server
 
-On 2026-12-29, over HTTP and with the reviewer page in a real browser. **The small model's stored answers stood in for
-the model itself**, so running the model inside the service is still to be shown.
+On 2026-12-29, over HTTP and with the reviewer page in a real browser. The small model's stored answers stood in for the
+model itself.
 
 | Sent | Result |
 |---|---|
@@ -99,3 +99,15 @@ the model itself**, so running the model inside the service is still to be shown
 | A claim for twice the receipt's total, with script code in the note | review; the reviewer paid the correct lower amount |
 
 No account, note, item name or key appeared in the traces or the server's log.
+
+**With the real model**, the same day, on the laptop's RTX 3070 (8 GB). Two valid validation claims, one at a time:
+
+| Receipt | Result | From sending to decision |
+|---|---|---|
+| `cord-validation-0010` | paid 60,000 | 5.5 s |
+| `cord-validation-0076` | review (R06, an item didn't match exactly) | 4.1 s |
+
+- Text and probabilities were the same as in the stored answers that calibration and the release checks use.
+- Start-up took 32 s, and the model was loaded once. GPU memory peaked at 5.4 GB, including about 0.8 GB used by other
+  programs.
+- Two claims show that it works. They aren't a latency measurement.
