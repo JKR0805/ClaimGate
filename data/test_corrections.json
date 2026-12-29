@@ -1,0 +1,742 @@
+{
+ "part": "test",
+ "splits_hash": "99534ef094e72256dbf0925834a2bdc1b90316c65966ec0629c119bd78048cd8",
+ "checked": 100,
+ "corrections": {
+  "cord-test-0002": {
+   "original": {
+    "total": "28,000",
+    "items": [
+     {
+      "name": "JASMINE MT ( L )",
+      "count": "1",
+      "price": "24,000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "28,000",
+    "items": [
+     {
+      "name": "JASMINE MT ( L )",
+      "count": "1",
+      "price": "24,000"
+     },
+     {
+      "name": "COCONUT JELLY (L)",
+      "count": null,
+      "price": "4,000"
+     }
+    ]
+   }
+  },
+  "cord-test-0009": {
+   "original": {
+    "total": null,
+    "items": [
+     {
+      "name": "Bumbu Kaldu Ayam 1",
+      "count": null,
+      "price": "36000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "36000",
+    "items": [
+     {
+      "name": "Bumbu Kaldu Ayam",
+      "count": "1",
+      "price": "36000"
+     }
+    ]
+   }
+  },
+  "cord-test-0012": {
+   "original": {
+    "total": "120,000",
+    "items": [
+     {
+      "name": "BLUS WANITA",
+      "count": "1",
+      "price": null
+     },
+     {
+      "name": "SHOPPING BAG",
+      "count": "1",
+      "price": null
+     }
+    ]
+   },
+   "corrected": {
+    "total": "120,000",
+    "items": [
+     {
+      "name": "BLUS WANITA",
+      "count": "1",
+      "price": "120,000"
+     },
+     {
+      "name": "SHOPPING BAG",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  },
+  "cord-test-0016": {
+   "original": {
+    "total": "70,000",
+    "items": [
+     {
+      "name": "[LG] BLACK SAKURA",
+      "count": "1",
+      "price": "59,091"
+     },
+     {
+      "name": "IVINERAL WATER (bundling) 5k",
+      "count": "1",
+      "price": "4,545"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "70,000",
+    "items": [
+     {
+      "name": "[LG] BLACK SAKURA",
+      "count": "1",
+      "price": "59,091"
+     },
+     {
+      "name": "IVINERAL WATER (bundling) 5k",
+      "count": "1",
+      "price": "4,545"
+     },
+     {
+      "name": "ROASTED ALMOND",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "IV ANGGO",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "IV INERAL WATER (bundling) 5k",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  },
+  "cord-test-0017": {
+   "original": {
+    "total": "Rp. 91,000",
+    "items": [
+     {
+      "name": "Goblin's Mace",
+      "count": "1",
+      "price": "25,000"
+     },
+     {
+      "name": "Mozarella Hot Dog",
+      "count": "2",
+      "price": "38,000"
+     },
+     {
+      "name": "Chili Pepper Croquette",
+      "count": "1",
+      "price": "14,000"
+     },
+     {
+      "name": "Cheese Croquette",
+      "count": "1",
+      "price": "14,000"
+     },
+     {
+      "name": "Plastik Amook",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "Plastik Putih Take Away",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "Rp. 91,000",
+    "items": [
+     {
+      "name": "Goblin's Mace",
+      "count": "1",
+      "price": "25,000"
+     },
+     {
+      "name": "Mozarella Hot Dog",
+      "count": "2",
+      "price": "38,000"
+     },
+     {
+      "name": "Chili Pepper Croquette",
+      "count": "1",
+      "price": "14,000"
+     },
+     {
+      "name": "Cheese Croquette",
+      "count": "1",
+      "price": "14,000"
+     },
+     {
+      "name": "Plastik Amook",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "Plastik Putih",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  },
+  "cord-test-0029": {
+   "original": {
+    "total": "145,900",
+    "items": [
+     {
+      "name": "COLD OCHA",
+      "count": "1",
+      "price": "10,909"
+     },
+     {
+      "name": "BCA PROMO",
+      "count": "1",
+      "price": "54,455"
+     },
+     {
+      "name": "SKEWERED SHUMAI",
+      "count": "1",
+      "price": "12,727"
+     },
+     {
+      "name": "SKEWERED TOFU ROLL",
+      "count": "1",
+      "price": "12,727"
+     },
+     {
+      "name": "EBI TEMPURA",
+      "count": "1",
+      "price": "13,636"
+     },
+     {
+      "name": "KITSUNE UDON (KIDS)",
+      "count": "1",
+      "price": "28,182"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "145,900",
+    "items": [
+     {
+      "name": "COLD OCHA",
+      "count": "1",
+      "price": "10,909"
+     },
+     {
+      "name": "BCA PROMO",
+      "count": "1",
+      "price": "54,455"
+     },
+     {
+      "name": "SKEWERED SHUMAI",
+      "count": "1",
+      "price": "12,727"
+     },
+     {
+      "name": "SKEWERED TOFU ROLL",
+      "count": "1",
+      "price": "12,727"
+     },
+     {
+      "name": "EBI TEMPURA",
+      "count": "1",
+      "price": "13,636"
+     },
+     {
+      "name": "KITSUNE UDON (KIDS)",
+      "count": "1",
+      "price": "28,182"
+     },
+     {
+      "name": "ABURA UDON SPICY",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "KAKE UDON",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  },
+  "cord-test-0030": {
+   "original": {
+    "total": "31,500",
+    "items": [
+     {
+      "name": "Kupon 3",
+      "count": null,
+      "price": "28,636"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "31,500",
+    "items": [
+     {
+      "name": "Kupon",
+      "count": "3",
+      "price": "28,636"
+     }
+    ]
+   }
+  },
+  "cord-test-0036": {
+   "original": {
+    "total": "40,000",
+    "items": [
+     {
+      "name": "XXL Crispy Chicken",
+      "count": "1",
+      "price": "40,000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "40,000",
+    "items": [
+     {
+      "name": "XXL Crispy Chicken",
+      "count": "1",
+      "price": "40,000"
+     },
+     {
+      "name": "Sedabg",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  },
+  "cord-test-0037": {
+   "original": {
+    "total": null,
+    "items": [
+     {
+      "name": "Popcorn Salt (S)",
+      "count": "1",
+      "price": "20.000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "20.000",
+    "items": [
+     {
+      "name": "Popcorn Salt (S)",
+      "count": "1",
+      "price": "20.000"
+     }
+    ]
+   }
+  },
+  "cord-test-0039": {
+   "original": {
+    "total": null,
+    "items": [
+     {
+      "name": "LUNCH BOX 3P SET W/RED BAG & SP00 N.",
+      "count": "8",
+      "price": "1,944,000"
+     },
+     {
+      "name": "RICE CASE 7L W/CUP",
+      "count": "5",
+      "price": "975,000"
+     },
+     {
+      "name": "LUNCH BOX 3P SET W/BLACK BAG & SP OON",
+      "count": "4",
+      "price": "972,000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "3,112,800",
+    "items": [
+     {
+      "name": "LUNCH BOX 3P SET W/RED BAG & SP00 N.",
+      "count": "8",
+      "price": "1,944,000"
+     },
+     {
+      "name": "RICE CASE 7L W/CUP",
+      "count": "5",
+      "price": "975,000"
+     },
+     {
+      "name": "LUNCH BOX 3P SET W/BLACK BAG & SP OON",
+      "count": "4",
+      "price": "972,000"
+     }
+    ]
+   }
+  },
+  "cord-test-0045": {
+   "original": {
+    "total": "88,000",
+    "items": [
+     {
+      "name": "Lemon Tea (L).",
+      "count": "1",
+      "price": "25.000"
+     },
+     {
+      "name": "Mike & Ike Original",
+      "count": "1",
+      "price": "28.000"
+     },
+     {
+      "name": "Mike & Berry",
+      "count": "1",
+      "price": "28.000"
+     },
+     {
+      "name": "Roti Keju Manis.",
+      "count": "1",
+      "price": "7.000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "88.000",
+    "items": [
+     {
+      "name": "Lemon Tea (L).",
+      "count": "1",
+      "price": "25.000"
+     },
+     {
+      "name": "Mike & Ike Original",
+      "count": "1",
+      "price": "28.000"
+     },
+     {
+      "name": "Mike & Berry",
+      "count": "1",
+      "price": "28.000"
+     },
+     {
+      "name": "Roti Keju Manis.",
+      "count": "1",
+      "price": "7.000"
+     }
+    ]
+   }
+  },
+  "cord-test-0057": {
+   "original": {
+    "total": null,
+    "items": [
+     {
+      "name": "ICED TT",
+      "count": null,
+      "price": "20,000"
+     },
+     {
+      "name": "ICED GT",
+      "count": null,
+      "price": "22,000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "42,000",
+    "items": [
+     {
+      "name": "ICED TT",
+      "count": null,
+      "price": "20,000"
+     },
+     {
+      "name": "ICED GT",
+      "count": null,
+      "price": "22,000"
+     }
+    ]
+   }
+  },
+  "cord-test-0070": {
+   "original": {
+    "total": "1,565,938",
+    "items": [
+     {
+      "name": "UDANG RE",
+      "count": "2",
+      "price": "432,000"
+     },
+     {
+      "name": "=*LARGE*==",
+      "count": "2",
+      "price": null
+     },
+     {
+      "name": "AYM GR JUN NJAN",
+      "count": "1",
+      "price": "108,000"
+     },
+     {
+      "name": "SAPO TH SEAFOOD",
+      "count": "1",
+      "price": "172,000"
+     },
+     {
+      "name": "POCAI 3",
+      "count": "2",
+      "price": "222.000"
+     },
+     {
+      "name": "=*MEDIUM*=",
+      "count": "2",
+      "price": null
+     },
+     {
+      "name": "GURAME FILLET M",
+      "count": "1",
+      "price": "163,000"
+     },
+     {
+      "name": "BIHUN GORENG JJ",
+      "count": "1",
+      "price": "116,000"
+     },
+     {
+      "name": "ICED TEA",
+      "count": "5",
+      "price": "60,000"
+     },
+     {
+      "name": "NASI PUTIH",
+      "count": "7",
+      "price": "70,000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "1,565,938",
+    "items": [
+     {
+      "name": "UDANG RE",
+      "count": "2",
+      "price": "432,000"
+     },
+     {
+      "name": "AYM GR JUN NJAN",
+      "count": "1",
+      "price": "108,000"
+     },
+     {
+      "name": "SAPO TH SEAFOOD",
+      "count": "1",
+      "price": "172,000"
+     },
+     {
+      "name": "POCAI 3",
+      "count": "2",
+      "price": "222.000"
+     },
+     {
+      "name": "GURAME FILLET M",
+      "count": "1",
+      "price": "163,000"
+     },
+     {
+      "name": "BIHUN GORENG JJ",
+      "count": "1",
+      "price": "116,000"
+     },
+     {
+      "name": "ICED TEA",
+      "count": "5",
+      "price": "60,000"
+     },
+     {
+      "name": "NASI PUTIH",
+      "count": "7",
+      "price": "70,000"
+     }
+    ]
+   }
+  },
+  "cord-test-0076": {
+   "original": {
+    "total": null,
+    "items": [
+     {
+      "name": "BASO TAHU",
+      "count": null,
+      "price": "*46000"
+     },
+     {
+      "name": "NASI PUTIH",
+      "count": null,
+      "price": "*6000"
+     },
+     {
+      "name": "BASO TAHU",
+      "count": null,
+      "price": "*46000"
+     },
+     {
+      "name": "NASI PUTIH",
+      "count": "2x",
+      "price": "*12000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "*110000",
+    "items": [
+     {
+      "name": "BASO TAHU",
+      "count": null,
+      "price": "*46000"
+     },
+     {
+      "name": "NASI PUTIH",
+      "count": null,
+      "price": "*6000"
+     },
+     {
+      "name": "BASO TAHU",
+      "count": null,
+      "price": "*46000"
+     },
+     {
+      "name": "NASI PUTIH",
+      "count": "2x",
+      "price": "*12000"
+     }
+    ]
+   }
+  },
+  "cord-test-0078": {
+   "original": {
+    "total": "30.000",
+    "items": [
+     {
+      "name": "Lemon Tea (L)",
+      "count": "1",
+      "price": "25.000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "30.000",
+    "items": [
+     {
+      "name": "Lemon Tea (L)",
+      "count": "1",
+      "price": "25.000"
+     },
+     {
+      "name": "Extrea Jelly Lychee",
+      "count": "1",
+      "price": "5.000"
+     }
+    ]
+   }
+  },
+  "cord-test-0096": {
+   "original": {
+    "total": "41,000",
+    "items": [
+     {
+      "name": "BBQ Chicken",
+      "count": "1",
+      "price": "41,000"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "41,000",
+    "items": [
+     {
+      "name": "BBQ Chicken",
+      "count": "1",
+      "price": "41,000"
+     },
+     {
+      "name": "Tidak Pedas",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  },
+  "cord-test-0099": {
+   "original": {
+    "total": "75,000",
+    "items": [
+     {
+      "name": "FL-Xmas 30 Off",
+      "count": "1",
+      "price": "68,180"
+     }
+    ]
+   },
+   "corrected": {
+    "total": "75,000",
+    "items": [
+     {
+      "name": "FL-Xmas 30 Off",
+      "count": "1",
+      "price": "68,180"
+     },
+     {
+      "name": "PAKET SLICES",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "FL Cake - French Vanilla SLC",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "FL Cake - Green Tea SLC",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "PAKET SLICES",
+      "count": "1",
+      "price": "0"
+     },
+     {
+      "name": "FL Cake - Belgium Choco SLC",
+      "count": "1",
+      "price": "0"
+     }
+    ]
+   }
+  }
+ },
+ "unreadable": []
+}

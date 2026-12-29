@@ -1,3 +1,5 @@
 2026-12-27T18:10:49+00:00	make_splits: list test IDs and report cross-split duplicates
 2026-12-29T11:02:30+00:00	page for checking labels by hand
 2026-12-29T11:15:32+00:00	page for checking labels by hand
+2026-12-29T12:35:26+00:00	check the format of hand corrections before import
+2026-12-29T12:35:33+00:00	import hand-checked labels

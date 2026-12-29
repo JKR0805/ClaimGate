@@ -29,8 +29,11 @@ part needs a reason and is logged in `results/test_access.log`.
 - **Sums that don't add up.** 58 of the 769 checkable training receipts and 6 of the 97 validation ones. The labels
   may still be right.
 - **Sub-items** (`menu.sub`) are ignored. They appear on 122 of the 800 training receipts.
-- **Label errors** in the test part are reported by one outside user. The test labels have not been checked by hand
-  yet. That must happen before any model reads the test part.
+- **Label errors in the test part.** One person checked the totals and items of all 100 receipts against the photos on
+  2026-12-29, before any model had read them. 17 were corrected: 5 have another total and 12 other item names or
+  prices, with one receipt in both groups and one where only the notation changed. The labels themselves are untouched.
+  The corrections are in `data/test_corrections.json`, and results are reported with both versions. The other fields,
+  such as tax and cash, were not checked.
 
 Full figures: [docs/audit.md](docs/audit.md). Two differ from `PLAN.md`: 769 checkable receipts instead of 767, and
 711 adding up instead of 704. Seven more add up because 10 labels print the discount with a minus sign, which the
