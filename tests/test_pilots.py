@@ -42,6 +42,7 @@ BUILT = {
     ("data", "audit"): [], ("data", "claims"): ["--part", "test"],
     ("extract",): ["--method", "ocr_rules", "--part", "test"], ("score",): ["--part", "test"],
     ("train",): ["--config", "x.yaml"], ("merge",): ["--adapter", "x", "--out", "y"],
+    ("calibrate",): ["--policy", "cascade"], ("replay",): ["--part", "test"],
 }
 
 

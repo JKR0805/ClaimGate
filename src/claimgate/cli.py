@@ -22,8 +22,6 @@ app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
 STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (app, "calibrate", ("calibrate",)),
-    (app, "replay", ("replay",)),
     (app, "serve", ("serve",)),
     (app, "attack", ("attack",)),
     (release_app, "check", ("release", "check")),
@@ -136,23 +134,29 @@ def extract(
 ) -> None:
     """Read the receipts of one part. Finished receipts are kept, so it can be resumed."""
     _gate()
+    from claimgate.data.claims import generate
     from claimgate.data.splits import load
     from claimgate.extract.base import ImageRef, run_all
     from claimgate.extract.methods import build
 
     # Validation keeps only receipts without a copy in train.
-    examples = load(_part(part), purpose, clean="train" if part == "validation" else None)[:limit]
+    examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
+    images = [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in examples]
+    if part != "train":
+        # Making the claims also makes their new photos, each stored under its own name.
+        images += [ImageRef(Path(c.image_path).stem, c.image_path, c.image_sha256)
+                   for c, _ in generate(examples, seed=0) if Path(c.image_path).stem == c.claim_id]
     extractor = build(method, adapter)
     if method == "strong":
         from claimgate.extract.strong import check_probe
 
         check_probe(extractor, load("validation"))
     results = run_all(
-        extractor, [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in examples],
+        extractor, images[:limit],
         settings.EXTRACTIONS_DIR / f"{part}.jsonl",
         lambda n, e: typer.echo(f"{n} {e.receipt_id} {e.failure} {e.latency_ms / 1000:.1f}s"),
     )
-    typer.echo(f"{extractor.method}: {len(results)} receipts")
+    typer.echo(f"{extractor.method}: {len(results)} images")
 
 
 @app.command()
@@ -166,6 +170,34 @@ def score(part: PartOption, purpose: PurposeOption = None) -> None:
     examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
     stored = load_extractions(settings.EXTRACTIONS_DIR / f"{part}.jsonl")
     typer.echo(method_table(examples, stored.values()))
+
+
+@app.command()
+def calibrate(
+    policy: Annotated[str, typer.Option(help="small_base, small_adapter or cascade")],
+    order: Annotated[bool, typer.Option(
+        "--order", help="first step: fix the order of thresholds on validation")] = False,
+    kind: Annotated[str, typer.Option(help="min or first; only with --order")] = "min",
+) -> None:
+    """Choose the confidence threshold. Each of the two steps runs once per policy."""
+    _gate()
+    from claimgate.route.calibrate import calibrate_policy, order_policy
+
+    if kind not in ("min", "first"):
+        raise typer.BadParameter("kind is min or first")
+    path = order_policy(policy, "first" if kind == "first" else "min") if order \
+        else calibrate_policy(policy)
+    typer.echo(path.read_text(encoding="utf-8"))
+    typer.echo(f"wrote {path}")
+
+
+@app.command()
+def replay(part: PartOption, purpose: PurposeOption = None) -> None:
+    """Compare every policy on stored extractions. No model is called."""
+    _gate()
+    from claimgate.route.replay import replay_part
+
+    typer.echo(replay_part(_part(part), purpose))
 
 
 @app.command()

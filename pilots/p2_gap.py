@@ -71,7 +71,7 @@ def main() -> None:
     from claimgate.normalize.money import normalize_money
     from claimgate.policy.engine import decide
     from claimgate.schema import Extraction, Outcome
-    from claimgate.settings import PILOT_RUNS
+    from claimgate.settings import DATA_CACHE, PILOT_RUNS
     from claimgate.train.train import adapter_hash
 
     validation = splits.load("validation")
@@ -100,7 +100,8 @@ def main() -> None:
 
     # Every kind of claim. Histories come from all of validation, claims from the chosen 50.
     claims = [
-        pair for pair in generate(validation, SEED, all_kinds=True)
+        pair for pair in generate(
+            validation, SEED, all_kinds=True, image_dir=DATA_CACHE / "rephoto_p2")
         if pair[0].receipt_id in gold
     ]
     photos = [

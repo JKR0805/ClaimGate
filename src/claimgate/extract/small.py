@@ -1,6 +1,7 @@
 """The small local model (Qwen3-VL-2B), with an optional adapter or merged model."""
 
 import time
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -10,12 +11,33 @@ from claimgate import settings
 from claimgate.data.cord import sha256_file
 from claimgate.extract.parse import parse_receipt
 from claimgate.extract.prompt import extract_prompt
+from claimgate.route.confidence import field_probs
 from claimgate.schema import Extraction
 
 
 class Token(NamedTuple):
     text: str
     prob: float
+
+
+def split_tokens(
+    ids: Sequence[int], probs: Sequence[float], decode: Callable[[list[int]], str]
+) -> list[Token]:
+    """Token texts that add up to the whole text.
+
+    A character such as an accent can take several tokens. The last of them gets the character
+    and the others get no text.
+    """
+    tokens, waiting = [], list[int]()
+    for number, (i, p) in enumerate(zip(ids, probs, strict=True), start=1):
+        waiting.append(i)
+        text = decode(waiting)
+        if text.endswith("\ufffd") and number < len(ids):
+            tokens.append(Token("", p))
+        else:
+            tokens.append(Token(text, p))
+            waiting = []
+    return tokens
 
 
 def load_processor(
@@ -91,11 +113,8 @@ def generate(
     new_ids = output[0][length:].tolist()
     tokenizer = processor.tokenizer
     special = set(tokenizer.all_special_ids)
-    tokens = [
-        Token(tokenizer.decode([i]), p)
-        for i, p in zip(new_ids, probs, strict=True)
-        if i not in special
-    ]
+    kept = [(i, p) for i, p in zip(new_ids, probs, strict=True) if i not in special]
+    tokens = split_tokens([i for i, _ in kept], [p for _, p in kept], tokenizer.decode)
     return tokenizer.decode(new_ids, skip_special_tokens=True), tokens, length
 
 
@@ -110,8 +129,9 @@ class SmallExtractor:
         revision: str | None = settings.SMALL_REVISION,
         max_new_tokens: int = 1536,
         image_max_pixels: int | None = None,
+        keep_probs: bool = True,
     ) -> None:
-        self.method = method
+        self.method, self.keep_probs = method, keep_probs
         self.max_new_tokens = max_new_tokens
         self.prompt = extract_prompt()
         self.processor = processor or load_processor(model_id, revision, image_max_pixels)
@@ -134,6 +154,7 @@ class SmallExtractor:
         return Extraction(
             receipt_id=image_path.stem, image_sha256=sha256_file(image_path),
             method=self.method, raw=raw, receipt=receipt, failure=failure,
+            field_probs=field_probs(self.last_tokens, raw) if self.keep_probs else {},
             input_tokens=length, output_tokens=len(self.last_tokens),
             latency_ms=(time.perf_counter() - started) * 1000,
         )

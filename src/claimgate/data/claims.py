@@ -378,6 +378,16 @@ def one_per_receipt(
     return [rng.choice(by_receipt[r]) for r in sorted(by_receipt)]
 
 
+def load_claims(part: str, folder: Path) -> list[Claim]:
+    lines = (folder / f"{part}.jsonl").read_text(encoding="utf-8").splitlines()
+    return [Claim.model_validate_json(line) for line in lines]
+
+
+def load_truth(part: str, folder: Path) -> dict[str, ClaimTruth]:
+    lines = (folder / f"{part}.truth.jsonl").read_text(encoding="utf-8").splitlines()
+    return {t.claim_id: t for t in map(ClaimTruth.model_validate_json, lines)}
+
+
 def write_claims(claims: Sequence[tuple[Claim, ClaimTruth]], folder: Path, part: str) -> None:
     """Claims and truth go to separate files."""
     folder.mkdir(parents=True, exist_ok=True)

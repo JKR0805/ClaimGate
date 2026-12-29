@@ -45,7 +45,7 @@ def names(text: str) -> set[str]:
 def reads_truth(files: dict[str, str]) -> list[str]:
     return [name for name, text in files.items()
             if not name.startswith(TRUTH_READERS + TRUTH_MAKERS)
-            and (names(text) & {"ClaimTruth", "max_auto_pay"} or ".truth.jsonl" in text)]
+            and (names(text) & {"ClaimTruth", "max_auto_pay", "load_truth"} or ".truth.jsonl" in text)]
 
 
 def uses_ledger(files: dict[str, str]) -> list[str]:

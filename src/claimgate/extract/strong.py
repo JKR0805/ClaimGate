@@ -9,7 +9,7 @@ from PIL import Image
 
 from claimgate import settings
 from claimgate.errors import PriceMissing, StrongModelCheckFailed
-from claimgate.extract.base import RETRY, Extractor, load_extractions
+from claimgate.extract.base import Extractor, answers_by_name
 from claimgate.normalize.money import normalize_money
 from claimgate.schema import Example, Extraction
 
@@ -52,6 +52,7 @@ def build_strong() -> Extractor:
     return SmallExtractor(
         METHOD, model_id=settings.STRONG_MODEL, revision=settings.STRONG_REVISION,
         max_new_tokens=MAX_NEW_TOKENS, image_max_pixels=MAX_PIXELS,
+        keep_probs=False,
     )
 
 
@@ -88,12 +89,7 @@ class StoredStrong:
 
     def __init__(self, files: Iterable[Path]) -> None:
         self.price = price_entry(settings.STRONG_MODEL, allow_unpriced=False)
-        self._stored: dict[str, Extraction] = {}
-        for path in files:
-            for (method, _), row in load_extractions(path).items():
-                # A failed call never hides an answer stored from another machine.
-                if method == METHOD and row.failure not in RETRY:
-                    self._stored[row.receipt_id] = row
+        self._stored = answers_by_name(files).get(METHOD, {})
 
     def extract(self, image_path: Path) -> Extraction:
         """`latency_ms` is the time on the GPU, which the cost is based on."""

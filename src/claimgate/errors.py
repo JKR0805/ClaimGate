@@ -35,3 +35,7 @@ class AuthorizationError(ClaimGateError):
 
 class LedgerError(ClaimGateError):
     """The ledger refused an authorisation or a payment. Nothing was paid by that call."""
+
+
+class CalibrationError(ClaimGateError):
+    """Calibration was run on the wrong claims, without some answers, or a second time."""

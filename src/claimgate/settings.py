@@ -12,6 +12,8 @@ TEST_LOG = ROOT / "results" / "test_access.log"
 PILOTS_PATH = ROOT / "docs" / "pilots.yaml"
 PILOT_RUNS = ROOT / "runs" / "pilots"
 EXTRACTIONS_DIR = ROOT / "runs" / "extractions"
+CALIBRATION_DIR = ROOT / "results" / "calibration"
+L4_SECONDS_PATH = ROOT / "results" / "l4_seconds.json"
 PRICES_DIR = ROOT / "prices"
 PROMPTS_DIR = ROOT / "prompts"
 

@@ -31,6 +31,15 @@ def is_wrong(d: Decided) -> bool:
     return d.outcome.outcome == "paid" and d.outcome.amount_paid > d.truth.max_auto_pay
 
 
+def is_correct(d: Decided) -> bool:
+    """Right without a person: a valid claim paid in full, or an invalid one not overpaid."""
+    if d.outcome.outcome == "review":
+        return False
+    if d.truth.kind == "valid":
+        return d.outcome.outcome == "paid" and d.outcome.amount_paid == d.claimed_amount
+    return not is_wrong(d)
+
+
 def _ratio(top: float, bottom: float) -> float | None:
     return top / bottom if bottom else None
 

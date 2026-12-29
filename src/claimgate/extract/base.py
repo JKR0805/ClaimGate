@@ -48,6 +48,27 @@ def load_extractions(path: Path) -> dict[tuple[str, str], Extraction]:
     return found
 
 
+def answers_by_name(files: Iterable[Path]) -> dict[str, dict[str, Extraction]]:
+    """Stored answers by method and image name, for results made on several machines.
+
+    Technical failures are left out, so they count as missing and never hide an answer.
+    """
+    found: dict[str, dict[str, Extraction]] = {}
+    for path in files:
+        for (method, _), row in load_extractions(path).items():
+            if row.failure not in RETRY:
+                found.setdefault(method, {})[row.receipt_id] = row
+    return found
+
+
+def pick_method(stored: Iterable[str], name: str) -> str | None:
+    """The stored method called `name` or `name:version`, such as an adapter's hash."""
+    found = [m for m in stored if m == name or m.startswith(f"{name}:")]
+    if len(found) > 1:
+        raise ValueError(f"several versions of {name} are stored: {', '.join(sorted(found))}")
+    return found[0] if found else None
+
+
 def run_all(
     extractor: Extractor,
     images: Iterable[ImageRef],
