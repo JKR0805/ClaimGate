@@ -60,10 +60,12 @@ are 95% intervals. Not the official ReimburseBench score.
 | Overpaid, of those paid | **75 of 115 (65%, 57–73%)** | 79 of 121 (65%, 57–73%) |
 | Valid claims completed | 32 of 34 (94%, 86–100%) | 33 of 34 (97%, 91–100%) |
 
-The first run named the exact amount in 38 of 122 cases (31%, 23–39%).
+Valid claims are the 34 that the benchmark marks as payable in full. Another 22 are payable in part, and the first run got
+the exact amount in only 2 of those. Over all 122 cases it was exact in 38 (31%, 23–39%).
 
-**The strong model can't be trusted to decide what a claim may be paid, and asking it twice doesn't help.** The two runs
-gave different amounts in only 4 cases. Mistakes that repeat pass the check, so the share of overpaid claims is the same.
+**Answering in this format, the strong model can't be trusted to decide what a claim may be paid, and asking it twice
+barely helps.** The two runs gave different amounts in only 4 cases, and mistakes that repeat pass the check. The rule held
+back 6 more claims: 4 overpayments, 1 underpayment and 1 valid claim. The share of overpaid claims stayed the same.
 
 **It mostly repeats the claimed amount,** in 102 of 122 first answers. That is also why it completes nearly all valid
 claims. Paying every claim in full, without reading anything, would complete 33 of the 34 and overpay 88 of 122 (72%). In
@@ -78,13 +80,13 @@ overpay 2 of them and complete 3 of the 34 valid ones. The verdict doesn't rescu
 
 Other things to know:
 
-- `3.1.3` (40,380 tokens) ran out of GPU memory in both runs and went to a person, although the longer trial cases fitted.
+- `3.1.3` (40,380 tokens) ran out of GPU memory in both runs and went to a person, although a longer trial case fitted.
   It is the only invalid case.
 - The other 6 cases sent to a person had amounts that differed or were above the claim.
 - In one case, `2.2.2`, the benchmark's right amount is above the claim. The rule never pays more than the claim, so that
   case can't be completed.
-- The answers are cut before the reasoning, and the model doesn't think first. With either, it might do better. This was
-  not tested.
+- The benchmark's format asks for the verdict and the amount first, and the reasoning after. Cutting the reasoning doesn't
+  affect these numbers. Letting the model reason before it answers might do better, but that was not tested.
 
 This fits ClaimGate's design, where a model only reads the receipt and fixed rules decide the payment. It doesn't show that
 those rules would do better here, because these policies can't be run by the engine.
