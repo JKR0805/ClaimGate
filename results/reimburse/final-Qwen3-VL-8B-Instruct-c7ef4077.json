@@ -1,0 +1,67 @@
+{
+ "model": "Qwen/Qwen3-VL-8B-Instruct",
+ "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+ "benchmark": "71476774f25bfc022ae926461c3e76ed9841fc48",
+ "prompt": "expert",
+ "seeds": [
+  1,
+  2
+ ],
+ "sampling": {
+  "do_sample": true,
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "top_k": 20
+ },
+ "created": "2026-12-31T06:54:02+00:00",
+ "seconds": 4751,
+ "out_of_memory": 2,
+ "label": "not the official ReimburseBench score",
+ "workflows": 122,
+ "exact_amount_first_run": {
+  "yes": 38,
+  "of": 122,
+  "low": 0.2348,
+  "high": 0.3913
+ },
+ "with_review": {
+  "sent_to_review": {
+   "yes": 7,
+   "of": 122,
+   "low": 0.0175,
+   "high": 0.1008
+  },
+  "overpaid_of_paid": {
+   "yes": 75,
+   "of": 115,
+   "low": 0.569,
+   "high": 0.7345
+  },
+  "valid_claims_completed": {
+   "yes": 32,
+   "of": 34,
+   "low": 0.8571,
+   "high": 1.0
+  }
+ },
+ "first_run_alone": {
+  "sent_to_review": {
+   "yes": 1,
+   "of": 122,
+   "low": 0.0,
+   "high": 0.0246
+  },
+  "overpaid_of_paid": {
+   "yes": 79,
+   "of": 121,
+   "low": 0.5736,
+   "high": 0.7304
+  },
+  "valid_claims_completed": {
+   "yes": 33,
+   "of": 34,
+   "low": 0.9091,
+   "high": 1.0
+  }
+ }
+}

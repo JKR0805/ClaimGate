@@ -3,7 +3,7 @@
 An outside check of the strong model on somebody else's claims. **This is not the official ReimburseBench score,** and it
 says nothing about ClaimGate's rules or its small model. The policies here are free text that the engine can't execute.
 
-**This page was written before any of the 122 final cases was run.**
+**Everything except "Results" was written before any of the 122 final cases was run.** The method was not changed after.
 
 ## What is run
 
@@ -48,6 +48,46 @@ under the limit of 10, so it goes ahead. In all three cases the two runs gave th
 
 **No copies of our own receipts:** none of the benchmark's 207 different images has the same bytes as one of the 1,000
 CORD receipts. The closest pair differs by 14 bits of the image hash, and 6 or fewer count as a copy.
+
+## Results
+
+The 122 final cases, run once on an L4 on 2026-12-31: 244 answers, 7.28 million tokens, 1 h 19 min of answering. Ranges
+are 95% intervals. Not the official ReimburseBench score.
+
+| | With the review rule | First run alone |
+|---|---|---|
+| Sent to a person | 7 of 122 (6%, 2–10%) | 1 of 122 (1%, 0–2%) |
+| Overpaid, of those paid | **75 of 115 (65%, 57–73%)** | 79 of 121 (65%, 57–73%) |
+| Valid claims completed | 32 of 34 (94%, 86–100%) | 33 of 34 (97%, 91–100%) |
+
+The first run named the exact amount in 38 of 122 cases (31%, 23–39%).
+
+**The strong model can't be trusted to decide what a claim may be paid, and asking it twice doesn't help.** The two runs
+gave different amounts in only 4 cases. Mistakes that repeat pass the check, so the share of overpaid claims is the same.
+
+**It mostly repeats the claimed amount,** in 102 of 122 first answers. That is also why it completes nearly all valid
+claims. Paying every claim in full, without reading anything, would complete 33 of the 34 and overpay 88 of 122 (72%). In
+66 cases nothing should have been paid; the first run named 0 in 3 of them.
+
+**It contradicts itself.** The first line says whether the claim can be paid in full. The first run said no in 103 cases,
+and in 84 of those it then gave the full claim as the maximum. The review rule reads only the amounts, so it doesn't catch
+this.
+
+Seen only after the run, so not a result of the method: paying only when both runs also say yes would pay 5 claims,
+overpay 2 of them and complete 3 of the 34 valid ones. The verdict doesn't rescue the approach.
+
+Other things to know:
+
+- `3.1.3` (40,380 tokens) ran out of GPU memory in both runs and went to a person, although the longer trial cases fitted.
+  It is the only invalid case.
+- The other 6 cases sent to a person had amounts that differed or were above the claim.
+- In one case, `2.2.2`, the benchmark's right amount is above the claim. The rule never pays more than the claim, so that
+  case can't be completed.
+- The answers are cut before the reasoning, and the model doesn't think first. With either, it might do better. This was
+  not tested.
+
+This fits ClaimGate's design, where a model only reads the receipt and fixed rules decide the payment. It doesn't show that
+those rules would do better here, because these policies can't be run by the engine.
 
 ## Running it
 
