@@ -17,7 +17,7 @@ ocr = ["pytesseract"]
 # Install the CUDA build of torch first; the default Windows wheel is CPU-only.
 model = ["torch", "transformers", "peft", "accelerate"]
 serve = ["fastapi", "uvicorn", "python-multipart", "httpx", "opentelemetry-sdk"]
-reimburse = ["pymupdf", "openpyxl", "python-docx"]
+reimburse = ["pymupdf", "openpyxl", "python-docx", "python-dotenv"]
 dev = ["pytest", "pytest-asyncio", "ruff", "mypy", "types-PyYAML"]
 
 [project.scripts]

@@ -1,6 +1,5 @@
 """Command line. Every stage B command checks the pilots before anything else."""
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal, cast
 
@@ -21,10 +20,6 @@ app.add_typer(pilots_app, name="pilots")
 app.add_typer(release_app, name="release")
 app.add_typer(external_app, name="external")
 
-STAGE_B: list[tuple[typer.Typer, str, tuple[str, ...]]] = [
-    (external_app, "reimburse", ("external", "reimburse")),
-]
-
 
 def _gate() -> None:
     try:
@@ -32,23 +27,6 @@ def _gate() -> None:
     except PilotsNotDone as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(3) from error
-
-
-def _stage_b(name: str) -> Callable[[typer.Context], None]:
-    def command(ctx: typer.Context) -> None:
-        _gate()
-        typer.echo(f"`{name}` belongs to stage B and is not built yet.", err=True)
-        raise typer.Exit(4)
-
-    return command
-
-
-for _parent, _name, _path in STAGE_B:
-    _parent.command(
-        _name,
-        help="Stage B: blocked until the pilots are recorded.",
-        context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
-    )(_stage_b(" ".join(_path)))
 
 
 @pilots_app.command("status")
@@ -322,6 +300,25 @@ def external_agentdojo(
 
     try:
         typer.echo(run_setup(setup, only or [], workers))
+    except AttackRunError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+
+
+@external_app.command("reimburse")
+def external_reimburse(
+    only: Annotated[list[str] | None, typer.Option(help="such as 2.4.1, for a trial")] = None,
+    final: Annotated[bool, typer.Option("--final", help="the 122 final cases, once")] = False,
+    small: Annotated[bool, typer.Option("--small", help="the 2B model, to try the code")] = False,
+    out: Annotated[Path | None, typer.Option(help="where answers are kept")] = None,
+) -> None:
+    """Ask the strong model for payable amounts on ReimburseBench. Finished answers are kept."""
+    _gate()
+    from claimgate.errors import AttackRunError
+    from claimgate.external.reimburse import run
+
+    try:
+        typer.echo(run(only or [], final, small, out, typer.echo))
     except AttackRunError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error

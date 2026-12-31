@@ -4,7 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from claimgate import settings
-from claimgate.cli import STAGE_B, app
+from claimgate.cli import app
 from claimgate.errors import PilotsNotDone
 from claimgate.pilots import PILOTS, require_pilots
 
@@ -43,12 +43,13 @@ BUILT = {
     ("extract",): ["--method", "ocr_rules", "--part", "test"], ("score",): ["--part", "test"],
     ("train",): ["--config", "x.yaml"], ("merge",): ["--adapter", "x", "--out", "y"],
     ("serve",): [], ("release", "check"): ["x"], ("release", "promote"): ["x"],
-    ("release", "rollback"): [],
+    ("release", "rollback"): [], ("external", "agentdojo"): ["--setup", "engine"],
+    ("external", "reimburse"): [],
     ("attack",): ["--setup", "engine"], ("calibrate",): ["--policy", "cascade"], ("replay",): ["--part", "test"],
 }
 
 
-@pytest.mark.parametrize("path", [*(p for _, _, p in STAGE_B), *BUILT], ids=" ".join)
+@pytest.mark.parametrize("path", BUILT, ids=" ".join)
 def test_every_stage_b_command_is_blocked(
     path: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
