@@ -35,8 +35,19 @@ says nothing about ClaimGate's rules or its small model. The policies here are f
 The lengths of the final cases were measured to estimate the cost, without opening their answers: with the shorter prompt,
 4,500 to 41,500 tokens, 31,100 in the middle. The expert prompt adds about 900.
 
-**First, 3 development cases on an L4:** `2.4.1` (longer than any final case), `2.1.4` (four photos) and `1.1.7` (about
-the middle). The full run follows only if they fit in memory and it is estimated at 10 Colab units or less.
+**The trial on an L4, 2026-12-31:** 3 development cases, all 6 answers valid.
+
+| Case | Tokens | Seconds per answer | Peak GPU memory |
+|---|---|---|---|
+| `2.4.1`, longer than any final case | 45,132 | 33.6 and 33.8 | 21.4 GiB |
+| `2.1.4`, four photos | 40,144 | 29.0 and 29.2 | 21.0 GiB |
+| `1.1.7`, about the middle | 33,622 | 22.4 and 22.5 | 20.0 GiB |
+
+So the cases fit. The full run is about 7.3 million tokens, 1.4 to 1.5 hours and 4 to 5 Colab units with setup. That is
+under the limit of 10, so it goes ahead. In all three cases the two runs gave the same amount.
+
+**No copies of our own receipts:** none of the benchmark's 207 different images has the same bytes as one of the 1,000
+CORD receipts. The closest pair differs by 14 bits of the image hash, and 6 or fewer count as a copy.
 
 ## Running it
 
