@@ -48,7 +48,7 @@ Companion to [PLAN.md](PLAN.md), which holds the rationale, data audit and sourc
 
 ```
 3_ClaimGate/
-  PLAN.md  IMPLEMENTATION_PLAN.md  BUILD_SPEC.md  README.md  DATA_CARD.md  THREAT_MODEL.md
+  README.md  DATA_CARD.md  THREAT_MODEL.md
   pyproject.toml  requirements-gpu.txt  Dockerfile  docker-compose.yml
   pilots/                 # the three pilots; scripts only, no service code
   src/claimgate/
@@ -66,7 +66,7 @@ Companion to [PLAN.md](PLAN.md), which holds the rationale, data audit and sourc
   configs/  prompts/  prices/
   data/                   # git-ignored except splits and claims
   results/                # committed tables and plots
-  docs/                   # pilots.md, pilots.yaml, audit.md, report.md
+  docs/                   # the plans, pilots.md, pilots.yaml, audit.md, report.md, demo/
   tests/
 ```
 

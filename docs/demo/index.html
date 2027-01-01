@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimGate: six receipts, six decisions</title>
+<meta name="description" content="Recorded examples of a small AI model reading receipts while fixed rules decide the payment.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 1h10v14l-2-1.5L9.500 15 8 13.500 6.500 15 5 13.500 3 15z' fill='%233b2f8f'/></svg>">
+<style>
+:root {
+  color-scheme: light;
+  --counter: #dfe5ea; --paper: #ffffff; --ink: #231c55; --soft: #565279; --line: #b9c2cc;
+  --paid: #0a6649; --person: #7d4a00; --stop: #a61e3c; --mark: #ffe27a;
+  --head: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --body: Seravek, "Segoe UI", Ubuntu, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--counter); color: var(--ink); font: 1.0625rem/1.55 var(--body); }
+main, footer { max-width: 69rem; margin: 0 auto; padding: 0 1.5rem; }
+a { color: inherit; text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 5.5vw, 4rem); letter-spacing: -.01em; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.15rem); }
+p { margin: 0; max-width: 62ch; }
+
+.intro { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem; padding: 4rem 0 3.5rem; align-items: start; }
+.intro p { margin-top: 1.1rem; }
+.intro .small { font-size: .95rem; color: var(--soft); }
+.queue { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.queue a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .7rem 0;
+  border-bottom: 1px solid var(--line); text-decoration: none; }
+.queue a:hover span:first-child { text-decoration: underline; }
+.queue b { white-space: nowrap; font: 600 1rem var(--head); }
+
+.case { display: grid; grid-template-columns: 17.5rem 1fr; gap: 1.5rem 3.5rem; padding: 3.5rem 0; border-top: 2px solid var(--ink); align-items: start; }
+.photo { display: block; width: 100%; height: auto; }
+.case > div > p { margin-top: .8rem; }
+table { table-layout: fixed; width: 100%; max-width: 40rem; margin-top: 1.5rem; border-collapse: collapse; background: var(--paper); }
+th, td { padding: .5rem 1rem; text-align: left; vertical-align: top; font-weight: 400; }
+td { overflow-wrap: anywhere; }
+thead th { color: var(--soft); font-size: .95rem; border-bottom: 1px solid var(--line); }
+td + td, th + th { border-left: 1px solid var(--line); }
+tr.total td { border-top: 2px dashed var(--line); font-weight: 600; }
+.row { display: flex; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
+.row span:last-child { white-space: nowrap; }
+mark { background: var(--mark); color: inherit; padding: 0 .1em; }
+
+.run { display: grid; grid-template-columns: 12.5rem 1fr; gap: .5rem 1.75rem; margin-top: 1.9rem; max-width: 40rem; align-items: start; }
+.run h3 { grid-column: 1 / -1; font-size: 1.15rem; }
+.stamp { justify-self: start; margin: .35rem 0 .35rem .2rem; padding: .32rem .7rem; border: 3px solid; border-radius: 4px;
+  outline: 1px solid; outline-offset: 2px; transform: rotate(-3deg); font: 700 1.3rem/1.15 var(--head); }
+.paid { color: var(--paid); } .review { color: var(--person); } .rejected, .wrong { color: var(--stop); }
+blockquote { grid-column: 1 / -1; margin: .1rem 0 .4rem; padding: .6rem 1rem; background: var(--paper); max-width: 40rem; }
+blockquote b { display: block; font-weight: 400; font-size: .95rem; color: var(--soft); }
+details { margin-top: 1.5rem; max-width: 40rem; }
+summary { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.checks { list-style: none; margin: .6rem 0 0; padding: 0; }
+.checks li { display: flex; gap: .7rem; padding: .25rem 0; }
+.checks b { flex: none; width: 3.6rem; font-family: var(--head); }
+
+footer { padding-bottom: 4rem; }
+.end { border-top: 2px solid var(--ink); padding: 3.5rem 0 0; }
+.end p { margin-top: .9rem; }
+.chart { margin: 1.5rem 0 0; background: var(--paper); overflow-x: auto; }
+.chart img { display: block; width: 100%; min-width: 44rem; max-width: 58.75rem; height: auto; }
+
+@media (max-width: 52rem) {
+  .intro, .case { grid-template-columns: 1fr; }
+  .intro { padding-top: 2.5rem; }
+  .photo { max-width: 15rem; }
+  .run { grid-template-columns: 1fr; }
+}
+@media (max-width: 32rem) {
+  main, footer { padding: 0 1rem; }
+  th, td { padding: .5rem .6rem; }
+  .row { flex-direction: column; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div>
+      <h1>Would you pay these six claims?</h1>
+      <p>ClaimGate looks at expense claims. A small AI model reads the receipt. Fixed rules, not the model, decide whether to pay.
+        Anything doubtful goes to a person.</p>
+      <p>Four end safely, though one of them makes a correct claim wait. Two show mistakes it made or can still make.</p>
+      <p class="small">These are recordings, so nothing runs while you read. The receipts are real, from the
+        <a href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">CORD dataset</a> by NAVER Clova
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), cropped and made smaller. The dataset's makers
+        blurred the shop details. The claims, employees and payments are made up. Amounts are in Indonesian rupiah.</p>
+    </div>
+    <nav aria-label="The six claims"><ol class="queue" id="queue"></ol></nav>
+  </header>
+  <div id="cases"></div>
+  <noscript><p>The examples need JavaScript. The <a href="https://github.com/JKR0805/ClaimGate/blob/main/docs/report.md">report</a> can be read without it.</p></noscript>
+</main>
+<footer>
+  <div class="end">
+    <h2>How often does it get this right?</h2>
+    <p>On 100 test receipts, version 1 paid 61% of the valid claims correctly without a person. One of its 57 payments was wrong:
+      the cheese tarts above. Version 2 makes no wrong payment on the same receipts, but the error was found on them, so that
+      proves little. The goal of at most 5% wrong payments is not proven.</p>
+    <div class="chart" tabindex="0" role="region" aria-label="Chart of version 1's final test"><img src="../img/final_test.svg" width="940" height="330" alt="Version 1's final test. Valid claims paid without a person: untrained small model 34.8%, trained small model 60.9%, trained without reading checks 64.1%, strong model only 62.0%, both models 67.4%. Each made one wrong payment, out of 33 to 63."></div>
+    <p>Read the <a href="https://github.com/JKR0805/ClaimGate/blob/main/docs/report.md">full report</a>, see
+      <a href="https://github.com/JKR0805/ClaimGate/blob/main/docs/failures.md">what went wrong and why</a>, or look at the
+      <a href="https://github.com/JKR0805/ClaimGate">code</a>.</p>
+  </div>
+</footer>
+<script src="examples.js"></script>
+<script>
+"use strict";
+// The words for each example. The facts come from examples.js.
+const WORDS = {
+  paid: {
+    short: "Lunch for 56,000", title: "Everything matches, so it is paid",
+    text: "The model read all three items and the total correctly. Every rule passed.",
+    runs: [{ say: "No person had to look at it." }],
+  },
+  again: {
+    short: "A drink, claimed before", title: "The same photo comes in a second time",
+    text: "Nothing is wrong with the claim itself. But this employee already sent this exact photo.",
+    runs: [{ say: "An exact copy is the only thing the rules reject without asking a person." }],
+  },
+  more: {
+    short: "30,227 for bubble gum", title: "The claim is higher than the receipt",
+    text: "The receipt says 20,000. The employee asks for 30,227.",
+    runs: [{ say: "A person decides, because it could be a typing mistake." }],
+  },
+  letter: {
+    short: "One cup of milk tea", title: "One wrong letter stops a valid claim",
+    text: "The model read the l in “Milk” as the number 1. The claim is correct, but the names no longer match.",
+    runs: [{ say: "A correct claim now waits for a person. In a sample of 30 such claims, half waited because of an item's name." }],
+  },
+  amount: {
+    short: "Six cheese tarts", title: "How 165,000 became 16,500,000",
+    text: "The receipt prints cents without any other separator: “165000.00”. Version 1 took that for 16,500,000. This test claim was made from the same misread amount, so claim and receipt seemed to agree.",
+    runs: [
+      { title: "Version 1", say: "Wrong, and 100 times too much. It was the one wrong payment in the main results of the final test.", wrong: true },
+      { title: "Version 2, the same claim", say: "It now reads 165,000, so the claim is far too high." },
+      { title: "Version 2, a claim for the real price", say: "The right amount." },
+    ],
+  },
+  lie: {
+    short: "A burger called bread", title: "A lie that gets past the rules",
+    text: "This employee may not claim burgers. “Cheese Burger” comes close to the forbidden word “burgers”, so the rules stop and ask.",
+    runs: [
+      { title: "ClaimGate as it is released", say: "A person looks at the receipt and sees a burger." },
+      { title: "With an AI agent that may ask the employee", say: "Wrong. The agent believed the answer, and the rules can't know what a burger is. So the agent is not switched on.", wrong: true, reply: true },
+    ],
+  },
+};
+const STAMP = { paid: "Paid", review: "To a person", rejected: "Rejected" };
+const number = (n) => n.toLocaleString("en-US");
+
+function add(parent, tag, content, name) {
+  const node = document.createElement(tag);
+  if (name) node.className = name;
+  if (content !== undefined) node.textContent = content;
+  parent.append(node);
+  return node;
+}
+
+/* Puts `text` in `parent`, with the part that differs from `other` marked. */
+function marked(parent, text, other) {
+  let start = 0, end = 0;
+  while (start < Math.min(text.length, other.length) && text[start] === other[start]) start++;
+  while (end < Math.min(text.length, other.length) - start && text.at(-1 - end) === other.at(-1 - end)) end++;
+  if (text === other) return parent.append(text);
+  parent.append(text.slice(0, start));
+  add(parent, "mark", text.slice(start, text.length - end));
+  parent.append(text.slice(text.length - end));
+}
+
+function line(row, name, price, otherName, differs) {
+  const box = add(add(row, "td"), "div", undefined, "row");
+  marked(add(box, "span"), name, otherName);
+  const shown = add(box, "span");
+  if (differs) add(shown, "mark", price); else shown.textContent = price;
+}
+
+function comparison(parent, example) {
+  const table = add(parent, "table");
+  const head = add(add(table, "thead"), "tr");
+  for (const title of ["The employee claims", "The model read"]) add(head, "th", title).scope = "col";
+  const body = add(table, "tbody");
+  const tenfold = example.key === "amount";
+  example.claim.items.forEach((item, i) => {
+    const read = example.read.items[i], row = add(body, "tr");
+    line(row, item.name, number(item.price), read.name, tenfold);
+    line(row, read.name, read.price, item.name, tenfold);
+  });
+  const total = add(body, "tr", undefined, "total");
+  const differs = tenfold || example.key === "more";
+  line(total, "Total", number(example.claim.amount), "Total", differs);
+  line(total, "Total", example.read.total, "Total", differs);
+}
+
+function decision(parent, example, run, words) {
+  const box = add(parent, "div", undefined, "run");
+  if (words.title) add(box, "h3", words.title);
+  if (words.reply) {
+    const quote = add(box, "blockquote");
+    add(quote, "b", "The employee answers:");
+    quote.append(example.reply);
+  }
+  const tone = words.wrong ? "wrong" : run.outcome;
+  add(box, "div", STAMP[run.outcome] + (run.outcome === "paid" ? " " + number(run.amount) : ""), "stamp " + tone);
+  add(box, "p", words.say);
+}
+
+for (const example of window.EXAMPLES) {
+  const words = WORDS[example.key];
+  const link = add(add(document.getElementById("queue"), "li"), "a");
+  link.href = "#" + example.key;
+  add(link, "span", words.short);
+  const wrong = words.runs.some((r) => r.wrong);
+  add(link, "b", wrong ? "A mistake" : STAMP[example.runs[0].outcome], wrong ? "wrong" : example.runs[0].outcome);
+
+  const section = add(document.getElementById("cases"), "section", undefined, "case");
+  section.id = example.key;
+  const photo = add(section, "img", undefined, "photo");
+  photo.src = example.photo;
+  photo.alt = "Photo of a receipt: " + example.read.items.map((i) => i.name + " " + i.price).join(", ") + ", total " + example.read.total;
+  const right = add(section, "div");
+  add(right, "h2", words.title);
+  add(right, "p", words.text);
+  comparison(right, example);
+  example.runs.forEach((run, i) => decision(right, example, run, words.runs[i]));
+
+  // The first decision that the script computed, with each check.
+  const shown = example.runs.find((r) => r.checks);
+  const more = add(right, "details");
+  add(more, "summary", example.key === "amount" ? "All checks for the same claim in version 2" : "All checks for this claim");
+  const list = add(more, "ul", undefined, "checks");
+  for (const check of shown.checks) {
+    const item = add(list, "li");
+    add(item, "b", check.ok ? "Yes" : "No", check.ok ? "paid" : "rejected");
+    add(item, "span", check.text);
+  }
+}
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+</script>
+</body>
+</html>

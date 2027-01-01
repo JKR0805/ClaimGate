@@ -25,6 +25,8 @@ receipts.
 
 > **Don't use it for real money.** The limit on wrong payments is not proven.
 
+**See it on six receipts:** [the demo page](https://jkr0805.github.io/ClaimGate/demo/) shows recorded decisions, including two mistakes.
+
 Read next: [the report](docs/report.md), or [what went wrong and why](docs/failures.md).
 
 ## How it works
@@ -85,13 +87,13 @@ The tables are written to `results/test/v2/`. For version 1's, run `git checkout
 | [docs/extraction.md](docs/extraction.md), [docs/routing.md](docs/routing.md) | Training, and the confidence threshold |
 | [docs/serving.md](docs/serving.md) | The service and its releases |
 | [docs/model_card.md](docs/model_card.md), [DATA_CARD.md](DATA_CARD.md) | The trained model and the data, with their limits |
-| [docs/demo_plan.md](docs/demo_plan.md) | Plan for a public demo |
-| [BUILD_SPEC.md](BUILD_SPEC.md), [PLAN.md](PLAN.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | The plans it was built from |
+| [docs/demo/](docs/demo/), [docs/demo_plan.md](docs/demo_plan.md) | The demo page, and the plan for it |
+| [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | The plans it was built from |
 | `src/claimgate/`, `tests/` | The code |
 | `results/`, `bundles/`, `prices/` | Records behind the numbers |
 
 ## Data and licence
 
-Receipts: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2), CC BY 4.0. The photos are not in this
-repository. The code and the trained model are under the [MIT licence](LICENSE). Labels, claims and readings taken from CORD stay under
+Receipts: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2), CC BY 4.0. Only six photos are in this
+repository, cropped and made smaller for the demo page. The code and the trained model are under the [MIT licence](LICENSE). Photos, labels, claims and readings taken from CORD stay under
 CC BY 4.0.

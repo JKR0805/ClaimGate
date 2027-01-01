@@ -26,3 +26,5 @@
 2027-01-01T12:30:55+00:00	v2: make the claims again with the corrected amount reading
 2027-01-01T12:32:01+00:00	v2: regression check of the corrected amount reading
 2027-01-01T12:32:01+00:00	v2: regression check of the corrected amount reading
+2027-01-01T13:05:49+00:00	check the photo of 0043 for personal details before showing it in the demo
+2027-01-01T13:06:55+00:00	crop the photo of cord-test-0043 for the demo page

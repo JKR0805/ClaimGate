@@ -8,7 +8,7 @@
 | Licence | CC BY 4.0 |
 | Content | 1,000 photos of Indonesian receipts with labelled items and amounts |
 | Not labelled | Merchant, date and location, which were removed before publication. No payment rule uses them |
-| In this repository | Receipt IDs, generated claims with item names and prices from the labels, and the models' readings of the validation and test receipts (`results/readings/`). No images |
+| In this repository | Receipt IDs, generated claims with item names and prices from the labels, and the models' readings of the validation and test receipts (`results/readings/`). Six photos for the demo page, cropped and made smaller (`docs/demo/photos/`) |
 
 ## How the receipts are used
 
@@ -38,7 +38,7 @@ part needs a reason and is logged in `results/test_access.log`.
   The corrections are in `data/test_corrections.json`, and results are reported with both versions. The other fields,
   such as tax and cash, were not checked.
 
-Full figures: [docs/audit.md](docs/audit.md). Two differ from `PLAN.md`: 769 checkable receipts instead of 767, and
+Full figures: [docs/audit.md](docs/audit.md). Two differ from `docs/PLAN.md`: 769 checkable receipts instead of 767, and
 717 adding up instead of 704. Seven more add up because 10 labels print the discount with a minus sign, which the
 earlier count added back, and six more because version 2 reads decimals correctly. The two extra checkable receipts come from this project's price parser.
 

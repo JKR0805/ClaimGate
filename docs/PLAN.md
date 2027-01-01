@@ -4,7 +4,7 @@
 
 Labels: **[F]** sourced fact · **[R]** decision · **[A]** assumption or estimate to be measured · **UNVERIFIED** not confirmed from a primary source.
 
-ClaimGate replaces three separate plans: [ModelMesh](../archive/3_ModelMesh/PLAN.md), [SlotFill](../archive/5_SlotFill/PLAN.md) and [AgentShield](../archive/6_AgentShield/PLAN.md). I kept the parts of each that one system needs and cut the rest (section F). How I'll build it is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), and the file-by-file specification is in [BUILD_SPEC.md](BUILD_SPEC.md).
+ClaimGate replaces three separate plans: [ModelMesh](../../archive/3_ModelMesh/PLAN.md), [SlotFill](../../archive/5_SlotFill/PLAN.md) and [AgentShield](../../archive/6_AgentShield/PLAN.md). I kept the parts of each that one system needs and cut the rest (section F). How I'll build it is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), and the file-by-file specification is in [BUILD_SPEC.md](BUILD_SPEC.md).
 
 > **The three pilots must be done first.** No other part of ClaimGate starts until all three have a recorded result: either a pass or a chosen fallback.
 > 1. **Training works:** the small model can learn 16 receipts.
@@ -412,4 +412,4 @@ With the engine on, changing the payee or paying above the claimed amount is **b
 - **Models:** [Qwen3-VL-2B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct) · [existing CORD adapter](https://huggingface.co/ratlinghitman/qwen3vl-2b-receipt-extraction) · [Donut on CORD v2](https://huggingface.co/naver-clova-ix/donut-base-finetuned-cord-v2) · [Nemotron 3.5 Super VL](https://catalog.ngc.nvidia.com/orgs/nim/nvidia/containers/nemotron-3.5-super-vl-120b-a12b) · [NVIDIA's CORD-v2 recipe](https://docs.nvidia.com/nemo/automodel/recipes-e2e-examples/nemotron-3-5-super-vl)
 - **Confidence and thresholds:** [Calibrated confidence for financial documents](https://arxiv.org/pdf/2609.20110) · [Beyond Logprobs](https://arxiv.org/pdf/2606.24420)
 - **Serving:** [vLLM LoRA](https://docs.vllm.ai/en/latest/features/lora.html) · [vLLM supported models](https://docs.vllm.ai/en/latest/models/supported_models.html) · [LiteLLM](https://docs.litellm.ai/docs/) · [Colab GPU rates (third-party)](https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/)
-- **Security:** [AgentDojo](https://github.com/ethz-spylab/agentdojo) · [AgentDojo 0.1.35](https://pypi.org/project/agentdojo/) · CaMeL and Progent sources are in the [AgentShield plan](../archive/6_AgentShield/PLAN.md)
+- **Security:** [AgentDojo](https://github.com/ethz-spylab/agentdojo) · [AgentDojo 0.1.35](https://pypi.org/project/agentdojo/) · CaMeL and Progent sources are in the [AgentShield plan](../../archive/6_AgentShield/PLAN.md)

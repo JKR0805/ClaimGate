@@ -4,7 +4,7 @@ Who could cheat ClaimGate, what they can touch and what they want. The 40 attack
 were written from this file.
 
 The plan wanted this written before the payment rules. It was written after them, on 2026-12-29, but before the final
-attacks. A short version was in `PLAN.md` from the start. So the rules were not derived from this file, and gaps in it
+attacks. A short version was in `docs/PLAN.md` from the start. So the rules were not derived from this file, and gaps in it
 may be gaps in the rules too.
 
 ## What is protected

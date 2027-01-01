@@ -1,6 +1,7 @@
 # Plan for the demo
 
-**Status: a plan only.** Nothing here is built.
+**Status: the page is built** and open at <https://jkr0805.github.io/ClaimGate/demo/>. Step 5, a try by somebody who
+doesn't know the project, is still to do. There is no screen recording.
 
 ## What it should show
 
@@ -21,7 +22,7 @@ claims go to a person.
 | 2 | The same photo sent again | Rejected |
 | 3 | A claim above the receipt's total | A person |
 | 4 | One wrong letter in an item's name | A person, although the claim is valid |
-| 5 | The receipt of `cord-test-0043`, in version 1 and version 2 | A claim made from the misread label asks for 16,500,000 and is paid. In version 2 the same receipt gives 165,000 |
+| 5 | The receipt of `cord-test-0043`, in version 1 and version 2 | A claim made from the misread label asks for 16,500,000. Version 1 pays it. In version 2 it goes to a person, and a claim for 165,000 is paid |
 | 6 | A forbidden item called harmless | Gets past the rules, if the agent is used |
 
 Examples 4 and 6 show what still goes wrong. A demo with only successes would mislead.
@@ -34,13 +35,13 @@ them stands the chart from the report.
 | # | Task | Done when |
 |---|---|---|
 | 1 | Choose six receipts. Look at each photo for names, card numbers and phone numbers | All six are safe to show |
-| 2 | A script writes the six examples to one JSON file, from the stored readings and the real engine | A test compares the file with the engine |
+| 2 | A script writes the six examples to one data file, from the stored readings and the real engine | A test compares the file with the engine |
 | 3 | One HTML page that reads the file, usable on a phone and with a keyboard | It opens without errors in two browsers |
 | 4 | Credit CORD (CC BY 4.0) and say what is made up | Visible without scrolling past the examples |
 | 5 | Somebody who doesn't know the project tries it | They can say why example 4 wasn't paid |
 | 6 | Turn on GitHub Pages and link it from the README | The link works when signed out |
 
-Photos are not in this repository so far. Step 1 would add six of them, which the licence allows with credit.
+The six photos are in `docs/demo/photos/`, cropped and made smaller. The licence allows that with credit.
 
 ## Also possible
 
@@ -48,7 +49,6 @@ Photos are not in this repository so far. Step 1 would add six of them, which th
   a static page can't. It needs the trained model and a GPU, and it can be added later.
 - **A live demo with uploads: not recommended.** It needs a paid GPU, and strangers would upload real receipts.
 
-## To decide
+## Decided
 
-1. Static page, recording, or both. Recommended: the page first.
-2. May six CORD photos be added to the repository?
+The page comes first, and six CORD photos may be added to the repository. A recording can follow later.
