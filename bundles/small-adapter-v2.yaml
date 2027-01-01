@@ -1,0 +1,15 @@
+bundle_id: small-adapter-v2
+policy: small_adapter
+small_model: Qwen/Qwen3-VL-2B-Instruct
+small_revision: 89644892e4d85e24eaac8bacfd4f463576704203
+small_method: small_adapter:4b37a24a7b4a
+adapter: runs/training/r8_lr2e-4/adapter
+adapter_hash: 4b37a24a7b4af6903b090b2aadb5858cfa61ef5a7b3baa3026ebdb09264cd526
+strong_model: null
+strong_revision: null
+prompt_hashes:
+  extract_v1: 1f7bf7dad30e781c67523b92edc59c7df5de83cb6e4bcac26906420b13bce93a
+confidence: min
+threshold: 0.0
+calibration_hash: 5097249f94245b3e1b2214153b966e529667de99ffcdbdeb573ef1367c9c33ac
+policy_version: policy-v2

@@ -1,7 +1,7 @@
 {
- "stable": "small-adapter-v1",
+ "stable": "small-base-v2",
  "candidate": null,
  "mode": "off",
  "share": 0.0,
- "previous": "small-base-v1"
+ "previous": null
 }
