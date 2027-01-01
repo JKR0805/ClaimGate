@@ -21,6 +21,12 @@ Invoke-WebRequest https://github.com/JKR0805/ClaimGate/releases/download/v2/clai
 Expand-Archive adapter.zip runs/training/r8_lr2e-4
 ```
 
+The service also needs the receipts, which are downloaded once:
+
+```powershell
+claimgate data prepare
+```
+
 The folder must be `runs/training/r8_lr2e-4/adapter`. The service checks its hash and refuses other files.
 
 It listens on this computer only, on port 8000. Put two different keys of at least 16 characters in `.env`:
