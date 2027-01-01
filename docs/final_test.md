@@ -124,10 +124,11 @@ The same in all four tables:
 `CLM-2893ca3bf57c`, on `cord-test-0033`, with the corrected labels: a duplicate with a new photo, paid by `strong_only` and
 `cascade`. Its own label was not corrected. The corrected set gave it this kind of claim, and the original set another.
 
-1. The small model misread the total, as 19,557. The claim was above that, so its own check would have stopped it. The
-   cascade asked the strong model.
+1. The small model misread the total, as 19,557. Its amounts didn't add up, so the cascade asked the strong model. Used
+   alone, the small model would not have paid, because the claim was above the total it read.
 2. The strong model read all three items correctly, but 149,107 instead of 148,127.
-3. The cascade accepted that, because its arithmetic check allows 1%.
+3. The cascade accepted that, because its arithmetic check allows 1%. The other amounts that the strong model read add up
+   to exactly 148,127, so a stricter check would have caught it.
 4. The duplicate rules need an equal total or a photo within 8 bits. The total was misread and the photo is 10 bits away.
    So identical items from the same employee raised no flag, and Rp 148,127 was paid a second time.
 
