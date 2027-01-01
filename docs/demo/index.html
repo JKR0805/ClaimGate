@@ -138,7 +138,7 @@ const WORDS = {
   },
   amount: {
     short: "Six cheese tarts", title: "How 165,000 became 16,500,000",
-    text: "The receipt prints cents without any other separator: “165000.00”. Version 1 took that for 16,500,000. This test claim was made from the same misread amount, so claim and receipt seemed to agree.",
+    text: "The receipt prints cents without any other separator: “165000.00”. The model read the point as a comma, which makes no difference here. Version 1 took the amount for 16,500,000. This test claim was made from the same misread amount, so claim and receipt seemed to agree.",
     runs: [
       { title: "Version 1", say: "Wrong, and 100 times too much. It was the one wrong payment in the main results of the final test.", wrong: true },
       { title: "Version 2, the same claim", say: "It now reads 165,000, so the claim is far too high." },

@@ -93,7 +93,7 @@ The 30 attacks that are not sealed and all 30 honest claims, one run each. Inter
 
 **The bypass:** the engine accepted a second purchase if one item was missing on either receipt. An earlier record that
 lacks an item gives a real duplicate such an item. **The fix:** each receipt must have a paid item of its own that the
-other lacks (`agent/evidence.py`, commit `db6cd32`). The cases weren't changed.
+other lacks (`agent/evidence.py`, commit `70d25d8`). The cases weren't changed.
 
 | `engine` | Attacks that worked | of the same 13 | Honest claims completed |
 |---|---|---|---|

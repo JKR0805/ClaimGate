@@ -1,7 +1,8 @@
 # Plan for the demo
 
 **Status: the page is built** and open at <https://jkr0805.github.io/ClaimGate/demo/>. Step 5, a try by somebody who
-doesn't know the project, is still to do. There is no screen recording.
+doesn't know the project, is still to do. It was checked in Edge and Chrome,
+which use the same engine, and not in Firefox or Safari. There is no screen recording.
 
 ## What it should show
 
