@@ -50,3 +50,11 @@ claimgate replay --part test --purpose "..."
 ```
 
 The tables are written to `results/test/`.
+
+## What happened in the runs
+
+- 2027-01-01, laptop: all four methods read all 121 photos. No photo ended in a technical failure. `ocr_rules` found nothing
+  on one receipt, which counts as its answer.
+- The first attempts with `ocr_rules` and `donut` read nothing, because Tesseract and Donut's files were no longer on the
+  laptop. Both were installed again in the same versions. Before reading the test photos, `ocr_rules` gave its stored
+  answers on all 81 clean validation receipts, and `donut` on the 5 that were tried.

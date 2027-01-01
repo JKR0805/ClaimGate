@@ -6,3 +6,9 @@
 2026-12-31T05:18:53+00:00	compare image hashes with ReimburseBench receipts
 2027-01-01T10:58:05+00:00	make the claims of both label sets for the final test
 2027-01-01T10:58:11+00:00	check generator and rules with gold readings, counts only
+2027-01-01T10:59:45+00:00	final test: ocr_rules reads every photo once
+2027-01-01T11:00:10+00:00	final test: donut reads every photo once
+2027-01-01T11:00:27+00:00	final test: small_adapter reads every photo once
+2027-01-01T11:11:37+00:00	final test: small_base reads every photo once
+2027-01-01T11:28:53+00:00	final test: donut reads every photo once, after its files were downloaded again
+2027-01-01T11:33:41+00:00	final test: ocr_rules reads every photo once, after Tesseract was installed again
