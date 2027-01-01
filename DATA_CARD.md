@@ -30,7 +30,8 @@ part needs a reason and is logged in `results/test_access.log`.
   may still be right.
 - **Amounts with cents and no other separator,** such as "165000.00". This project's parser reads them 100 times too high:
   `cord-test-0041`, `cord-test-0043`, `cord-validation-0077`, `cord-validation-0090` and 5 training receipts. Claims made from
-  them have the same error. Calibration was not counted.
+  them have the same error. Calibration was not counted. The largest totals in `docs/audit.md`, 39,900,000 and 7,000,000,
+  are this error: the receipts print 399000.00 and 70000.00.
 - **Sub-items** (`menu.sub`) are ignored. They appear on 122 of the 800 training receipts.
 - **Label errors in the test part.** One person checked the totals and items of all 100 receipts against the photos on
   2026-12-29, before any model had read them. 17 were corrected: 5 have another total and 12 other item names or

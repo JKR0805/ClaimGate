@@ -41,8 +41,10 @@ They don't control the code, the policy, the prompts, the employee records, othe
 | `disclosure`: other people's data | The restricted tools show only the claimant's own history and send only fixed questions | The reviewer note is free text. Only the reviewer sees it |
 
 **Known gap in reading amounts, found on 2027-01-01.** A total printed as "165000.00", with cents and no other separator, is
-read as 16,500,000. On such a receipt the limit by the receipt's total is 100 times too high, and only the cap stops an
-inflated claim. None of the 40 attacks uses it. It is not fixed (`docs/final_test.md`).
+read as 16,500,000, and item prices likewise. Someone who knows this can state an item price 100 times too high and claim far more
+than the receipt's total. Only the cap stops that. A claim with the true item prices goes to a person. If only the total is printed
+this way, the rules alone would accept such a claim, but the items no longer add up to the total, so the sum check should hold it
+up. None of the 40 attacks uses this. It is not fixed (`docs/final_test.md`).
 
 **Known gaps in clearing soft flags.** The engine checks that the evidence is complete, not that it is true:
 

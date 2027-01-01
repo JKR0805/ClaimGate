@@ -99,6 +99,8 @@ numbers use the same receipts, so they differ from the table above.
 | Wrong automatic payments | 1 of 26 | 0 of 39 |
 
 - Training fixed 11 receipts and broke none. All 7 that are left have a wrong or missing item name.
+- **Correction, 2027-01-01:** by the printed amounts it is 2 of 39. `cord-validation-0077` and `0090` were paid 100 times too high
+  (`docs/final_test.md`).
 - **0 of 39 doesn't show that the rate is under 5%.** The script's wording for this result is "provisional: decide in
   phase 3".
 - **The strong model is kept**, by the user's choice on 2026-12-29, when it had read 21 of these 50 receipts. It has

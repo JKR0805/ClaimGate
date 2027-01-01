@@ -20,3 +20,4 @@
 2027-01-01T12:11:25+00:00	read the 30 sampled failures for the failure collection
 2027-01-01T12:17:02+00:00	recount wrong payments by printed amounts, no model called
 2027-01-01T12:17:26+00:00	recount wrong payments by printed amounts, no model called
+2027-01-01T12:23:54+00:00	check what an honest and an inflated claim get on cord-test-0043 and 0041

@@ -9,13 +9,15 @@ It is a research project: the receipts are real, but the claims, employees and p
 
 ## Results
 
-On 100 receipts no model had read before:
+On 100 test receipts that no model in this project had read before (29 repeat a receipt from another part of the data):
 
 - **61% of valid claims were paid correctly without a person,** for about $0.46 of GPU time per 1,000 claims. Before training
   it was 35%.
 - **1 of 57 payments was wrong.** The true rate could be up to 9.4%, so the goal of at most 5% is not proven.
+- **Without the 29 repeated receipts,** 56% of valid claims were paid, with 0 wrong payments of 35.
 - **Asking a larger model when in doubt raised this to 67%,** and cost 41% more.
-- **5 of 40 attacks on the AI agent still worked** with the payment rules, against 15 without them.
+- **5 of 40 attacks on the AI agent still worked** with the payment rules, against 15 without them. The rules stop 25 of the 40 by
+  design. Of the other 15, 5 worked with the rules and 8 without.
 
 > **Don't use it for real money.** A total printed as "165000.00" is read as 16,500,000. This caused the wrong payment above
 > and is not fixed.
@@ -36,7 +38,7 @@ flowchart TD
 ```
 
 - **The model never sets the amount.** The rules pay the smallest of the claim, the receipt's total and the policy's limit,
-  to the account on record.
+  to the account on record. They do trust the total that the model read.
 - **Each claim is paid at most once,** even if the service stops halfway.
 - Two parts were tested but are not switched on: a larger model for doubtful readings, and an agent that looks into
   doubtful claims.

@@ -167,8 +167,9 @@ printed this way (`cord-test-0041` and `cord-test-0043`) it divides the allowed 
   Rp 16,500,000 was paid on a receipt for Rp 165,000.
 - So each policy pays one valid claim fewer correctly: 60.9% instead of 62.0% for `small_adapter`, 67.4% instead of 68.5%
   for `cascade`. The differences between the policies in the main table stay the same.
-- **The claim has the same mistake,** because the generator made it from the label. A person would claim 165,000 and be paid
-  that. The real danger is a claim far above the receipt, which only the policy's limit would stop.
+- **The claim has the same mistake,** in its amount and its item price, because the generator made it from the label. With the
+  true item price the claim goes to a person, whatever the amount. With the item price 100 times too high, any amount up to
+  16,500,000 is paid if the policy allows it. This was tried with the stored reading of the small model.
 - **The effect on calibration is not known.** That data is only for setting the threshold, so it was not counted. The 7.5%
   limit therefore holds only for amounts as the parser reads them.
 - **The parser was not changed.** It decides what the engine pays, so a fix is a new version and needs new test receipts.

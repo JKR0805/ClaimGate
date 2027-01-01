@@ -55,7 +55,7 @@ had been seen, so it is a guard for later changes and not independent evidence f
 | `cascade-v1` against `small-adapter-v1` | 0 / 59 and 0 / 54 | +6.3 points (1.3 to 12.7) | passed, not released |
 
 The adapter and the cascade were calibrated to a 7.5% limit on wrong payments, not the planned 5% (`docs/routing.md`).
-The cascade waits for the test results.
+The cascade waited for the test results. They don't clearly favour it (`docs/report.md`), so it is still not released.
 
 **Correction, 2027-01-01:** these counts use the parser's amounts, which are 100 times too high on two of these receipts.
 By the printed amounts the adapter made 2 wrong payments of 54 and the untrained model none of 32. One more than the stable

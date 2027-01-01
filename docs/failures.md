@@ -1,6 +1,8 @@
 # Failure collection
 
-Every wrong payment and every successful attack, plus 30 valid claims that were not paid, grouped by cause.
+Every wrong payment in ClaimGate's own pilots, validation and final test that could be read, every attack that worked in the final run,
+and 30 valid claims that were not paid. Grouped by cause. The errors in the two outside checks (AgentDojo and ReimburseBench) were
+counted but not read one by one.
 
 **Who read them:** Claude, the AI model that helped build this project, looked at the photos and records. No person has
 checked these causes. The amounts are in rupiah.
@@ -24,8 +26,9 @@ only if the number has another separator. "165,000.00" becomes 165,000, but **"1
 
 - **The scores couldn't show it.** Labels, claims, correct answers and readings all go through the same parser, so they
   agreed with each other. It was found while reading photos for this page, after the final test.
-- **What it means in use:** a person would claim 165,000 and get 165,000. But the system believes that the receipt allows
-  16,500,000, so only the policy's limit would stop a claim that is far too high.
+- **What it means in use:** item prices are misread in the same way. Tried on `0043`, `0077` and `0090` with the trained model's
+  reading: a claim with the true prices goes to a person, because its item price doesn't match. A claim that is too high is
+  paid if it also states the item price 100 times too high. These generated claims do, because they were made from the labels.
 - Labels printed this way: 2 of 100 in the test part, 2 of the 81 clean validation receipts, 5 of 600 in training.
   Calibration was not counted.
 - All counts: [results/test/printed_amounts.md](../results/test/printed_amounts.md).

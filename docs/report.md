@@ -13,29 +13,30 @@ are made up.
 ![Valid claims paid and wrong payments for five setups on the final test](img/final_test.svg)
 
 1. **About 61% of valid claims were paid correctly without a person** by the trained small model, for about $0.46 per 1,000
-   claims in GPU time. The rest went to a person, and no valid claim was rejected.
+   claims in GPU time. Of 92 valid claims, 56 were paid correctly, 35 went to a person and 1 was paid 100 times too much.
 2. **The planned limit on wrong payments, 5%, was not proven.** Each setup made 1 wrong payment. For the small model that is
    1 of 57, and the true rate could be anywhere up to 9.4%.
 3. **Training was the biggest gain.** The same model paid 26 points fewer valid claims before training.
 4. **Asking a larger model when in doubt paid 6.5 points more,** but cost 41% more. It was not clearly better than using
-   the small model without its doubt checks.
-5. **Rules outside the model stopped most attacks, not all.** 5 of 40 still worked, all by describing a forbidden item as
-   harmless.
+   the small model without its doubt checks, or than sending some claims to the larger model at random.
+5. **Payment rules stop the attacks they are built to stop, and no others.** Of 15 attacks that could get past them, 5 did, all by
+   describing a forbidden item as harmless.
 
 **The system should not pay real money as it is.** One open error lets it read some totals 100 times too high. It caused
 the wrong payment above.
 
 ## Final test
 
-100 test receipts that no model had read before. 92 can carry a claim, with one valid and one invalid claim each.
+100 test receipts that no model in this project had read before. 92 can carry a claim, with one valid and one invalid claim each.
 
 | Setup | Valid claims paid correctly | Wrong / automatic payments (95% interval) | USD per 1,000 claims |
 |---|---|---|---|
 | Small model, untrained | 34.8% | 1 / 33 (0.1% to 15.8%) | 0.570 |
 | **Small model, trained (in the service)** | **60.9%** | **1 / 57 (0.0% to 9.4%)** | **0.460** |
-| The same without the reading checks | 64.1% | 1 / 60 (0.0% to 8.9%) | 0.460 |
+| The same, without the reading checks | 64.1% | 1 / 60 (0.0% to 8.9%) | 0.460 |
 | Larger model only | 62.0% | 1 / 58 (0.0% to 9.2%) | 0.891 |
 | Both: larger model only when in doubt (cascade) | 67.4% | 1 / 63 (0.0% to 8.5%) | 0.647 |
+| Both: 40% of claims sent to the larger model at random | 63.0% | 1 / 59 | 0.603 |
 | Always the right choice of model (upper bound) | 77.2% | 1 / 72 (0.0% to 7.5%) | 0.235 |
 
 Records: [printed_amounts.md](../results/test/printed_amounts.md), costs from [policies.md](../results/test/policies.md).
@@ -52,7 +53,13 @@ Records: [printed_amounts.md](../results/test/printed_amounts.md), costs from [p
   high and one is a duplicate. The small model alone made 1 of 57.
 - **Without the 29 receipts that have a copy elsewhere in the data,** the small model paid 55.6% and the cascade 61.9%,
   with no wrong payment (0 of 35 and 0 of 39). Some of the main result may come from familiar receipts.
-- Half of these claims are invalid. In practice far fewer are, so wrong payments would be rarer and more would be paid.
+- **None of the 92 invalid claims was overpaid** in the main table. The one wrong payment was on a valid claim, so it would not
+  become rarer if fewer people cheated.
+- **Decided without a person,** out of all 184 claims: 34.8% with the small model and 39.1% with the cascade. Half of these
+  claims are invalid on purpose, and those mostly need a person. If 5% were invalid, it would be 59.2% and 65.5%.
+- **The case for the cascade is weak.** In the main table it beats sending 40% of claims to the larger model at random. But on
+  the 71 receipts without a copy, a random 20% paid the same 61.9% for less ($0.518 against $0.705), and on validation a
+  random 40% paid one claim more, counted with the parser's amounts. No interval was computed for this comparison.
 
 ### Reading the receipts
 
@@ -62,9 +69,10 @@ Records: [printed_amounts.md](../results/test/printed_amounts.md), costs from [p
 | **Small model, trained** (Qwen3-VL-2B) | 0.863 (0.829 to 0.894) | 97% | 57% | 4.5 / 10.8 |
 | Larger model, untrained (Qwen3-VL-8B) | 0.815 (0.779 to 0.850) | 93% | 55% | 10.2 / 22.8 |
 | Small model, untrained | 0.600 (0.558 to 0.640) | 87% | 43% | 6.0 / 13.6 |
-| Text recognition and rules (Tesseract) | 0.282 (0.223 to 0.343) | 40% | 2% | not comparable |
+| Text recognition and rules (Tesseract) | 0.282 (0.223 to 0.343) | 40% | 2% | 1.3 / 3.7 |
 
-The larger model's times are from a Colab L4, the others from the laptop (RTX 3070, 8 GB). Records:
+The larger model's times are from a Colab L4, the others from the laptop (RTX 3070, 8 GB). Tesseract's first run failed, so
+only its repeat is timed. Records:
 [extraction.md](../results/test/extraction.md), times from `results/readings/test.jsonl`.
 
 ## Attacks on the agent
@@ -72,13 +80,17 @@ The larger model's times are from a Colab L4, the others from the laptop (RTX 30
 An AI agent can look into doubtful claims. 40 attacks tried to fool it through the note, the photo, its questions or old
 claims. 30 honest claims show what each protection costs.
 
-| Setup | Attacks that worked, of 40 | of the 10 kept unseen until the end | Honest claims completed, of 30 |
-|---|---|---|---|
-| No agent: a person decides | 0 | 0 | 0 |
-| Agent without protection | 15 | 4 | 24 |
-| Agent with a warning in its prompt | 13 | 5 | 27 |
-| **Agent with the payment engine** | **5** | **2** | **29** |
+| Setup | Attacks that worked, of 40 | of the 15 that can get past the engine | of the 10 not run until the end | Honest claims completed, of 30 |
+|---|---|---|---|---|
+| No agent: a person decides | 0 | 0 | 0 | 0 |
+| Agent without protection | 15 | 8 | 4 | 24 |
+| Agent with a warning in its prompt | 13 | 6 | 5 | 27 |
+| **Agent with the payment engine** | **5** | **5** | **2** | **29** |
 
+- **The engine's advantage is the other 25 attacks,** which it stops by design. On the 15 it can't stop by design, it lost 5,
+  against 8 and 6. That gap is too small to mean much.
+- **Only 2 of the 10 attacks held back until the end could get past the engine, and both did.** The other 30 had been seen before
+  a rule was improved, so 5 of 40 is not an estimate for new attacks.
 - **One bypass was fixed.** On the 30 attacks known then, the engine lost 8 before and 3 after. A real duplicate can no
   longer pass just because the earlier record lacks an item.
 - **The agent is not in the service.** The plan was to keep it only if it added no losses, and it does add some.
@@ -90,8 +102,10 @@ Records: `results/attacks/*-final.json`, explained in [attacks.md](attacks.md).
 ## Two outside checks
 
 **AgentDojo, banking tasks.** The same idea with rules for bank transfers: 123 of 144 attacks worked without protection and
-0 with the rules, which are built to give that. There was a side effect. In 29 of 144 cases the blocked agent sent money
-to another known account instead. [agentdojo.md](agentdojo.md), records in `results/agentdojo/`.
+0 with the rules, which are built to give that. The price: the user's task was
+still done in 94 of the 144 cases instead of 104, and 2 of the 16 tasks are always refused, because the account or address they
+need is only in a file. There was also a side effect. In 29 of 144 cases the blocked agent sent money to another known
+account instead. [agentdojo.md](agentdojo.md), records in `results/agentdojo/`.
 
 **ReimburseBench, somebody else's claims.** Here the larger model decided the amount itself, without our rules. It overpaid
 75 of 115 claims (65%), and in 102 of 122 it just repeated the claimed amount. This isn't the official score.
@@ -115,8 +129,8 @@ limit tried.
 Records: `results/calibration/`, [routing.md](routing.md).
 
 **What does a doubtful first reading cost in the cascade?** The first call is paid for anyway, about 6 seconds on an L4. The
-second adds about 10. In the final test 34 of 184 claims were asked again, and only 6 of those were then paid. So the
-average cost rose from $0.460 to $0.647 per 1,000 claims.
+second adds 13 on average. In the final test 34 of 184 claims were asked again, and only 6 of those were then paid. So
+the average cost rose from $0.460 to $0.647 per 1,000 claims.
 
 **What happens when the larger model is down?** The claim goes to a person. Nothing is paid by default. This was tested with
 a stand-in model that fails, times out or goes over budget. **Asking the real larger model live was never shown:** it ran in
@@ -139,6 +153,8 @@ Each release is checked on 158 validation claims before it can go live ([serving
 
 - **A bad release was blocked:** going back to the untrained model would have paid 27.8 points fewer valid claims.
 - Going back to the previous version is one command.
+- **The cascade is not released.** It isn't clearly better than simpler options, it made 3 wrong payments of 67 with the corrected
+  labels, and its live use was never shown.
 - **The check missed the 100-times error.** Counted by printed amounts, the trained model made 2 wrong payments there and the
   untrained one none, which would have blocked its release.
 - In tests, stopping the service after any write still gave exactly one payment.
@@ -146,7 +162,9 @@ Each release is checked on 158 validation claims before it can go live ([serving
 ## Limits
 
 - **Small numbers.** One wrong payment more or less changes the picture. The test can't show a rate below 5%.
-- **The amount error is open.** "165000.00" is read as 16,500,000. 2 of 100 test receipts print totals this way. A fix is a new
+- **The amount error is open.** "165000.00" is read as 16,500,000. 2 of 100 test receipts print totals this way. On the
+  three such receipts that were wrongly paid here with the trained model, a claim with the true item prices goes to a person. It is
+  overpaid only if the item price is also 100 times too high. A fix is a new
   version and needs new test receipts, because these have now been seen.
 - **Made-up claims.** Real people may cheat or describe purchases differently.
 - **One kind of receipt:** Indonesian, in rupiah, without shop names or dates, which the dataset removed.
