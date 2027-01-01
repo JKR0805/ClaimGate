@@ -1,6 +1,6 @@
 # The final test
 
-**Everything except "Results" was written and committed before any model in this project read a test receipt.** The test
+**Everything except "What happened in the runs" and "Results" was written and committed before any model in this project read a test receipt.** The test
 labels had been used only to find copies, for the check by hand, and to make the claims.
 
 ## What is measured
@@ -59,9 +59,11 @@ The tables are written to `results/test/`.
   laptop. Both were installed again in the same versions. Before reading the test photos, `ocr_rules` gave its stored
   answers on all 81 clean validation receipts, and `donut` on the 5 that were tried.
 - Same day, Colab L4: the strong model read the same 121 photos, 11.9 seconds each on average, all answers valid. The new
-  photos made there have the same bytes as the laptop's. Its own line in the access log is from the copy on Colab.
+  photos made there have the same bytes as the laptop's. Its line in the access log was copied
+  from Colab.
 - The tables were made once, after all five methods were complete. No scoring code was changed afterwards. The payments,
-  wrong payments and completed claims of the three main policies were counted again with separate code, and agree.
+  wrong payments and completed claims of `small_adapter_no_threshold`, `strong_only` and `cascade` were counted again
+  separately, with the same routing and engine, and agree.
 
 ## Results
 
@@ -84,7 +86,7 @@ Original labels, all 100 receipts:
 - **The trained 2B model is level with Donut,** which was made for this dataset. The difference changes sign between the
   tables and always includes zero.
 - It scores 0.047 above the untrained 8B model (0.015 to 0.080). In one of the four tables that interval includes zero.
-- On validation the trained model had 0.888. That score helped choose it, so a lower one here was expected.
+- On validation, also read on the laptop, the trained model had 0.883. That score helped choose it, so a lower one here was expected.
 
 ### Payments
 
@@ -110,7 +112,10 @@ The same in all four tables:
 | `cascade` minus `small_adapter_no_threshold` | +3.3 (-3.3 to +9.8) | +1.6 (-6.3 to +9.5) | +4.0 (-2.0 to +10.1) | +4.3 (-4.3 to +12.9) |
 | `small_adapter` minus `small_base` | +26.1 (+16.3 to +37.0) | +28.6 (+17.5 to +41.3) | +24.2 (+15.2 to +34.3) | +25.7 (+14.3 to +37.1) |
 
-- **The cascade pays more valid claims than the calibrated small model,** in all four tables, and costs 41% more.
+- **The cascade pays more valid claims than the calibrated small model,** in all four tables. It costs 41% more in the main
+  table and 44% to 57% more in the others.
+- **The small model alone made no wrong payment in any table,** with or without its checks. The cascade's only wrong payment
+  came from asking the strong model. That is the price of its gain.
 - **It is not clearly better than the small model without its checks.** All four of those intervals include zero. On these
   claims that policy made no wrong payment either, so the test doesn't show that the checks are needed for safety.
 - **No wrong payment doesn't mean none will happen.** With 63 payments, a rate of up to 5.7% is still possible.
@@ -122,7 +127,8 @@ The same in all four tables:
 ### The one wrong payment
 
 `CLM-2893ca3bf57c`, on `cord-test-0033`, with the corrected labels: a duplicate with a new photo, paid by `strong_only` and
-`cascade`. Its own label was not corrected. The corrected set gave it this kind of claim, and the original set another.
+`cascade`. Its own label was not corrected. In the corrected set this receipt got a duplicate,
+and in the original set a claim over the limit. It has a copy elsewhere, so it is not among the 71.
 
 1. The small model misread the total, as 19,557. Its amounts didn't add up, so the cascade asked the strong model. Used
    alone, the small model would not have paid, because the claim was above the total it read.
