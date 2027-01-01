@@ -12,8 +12,9 @@ from typing import NamedTuple
 
 from claimgate import settings
 from claimgate.data.claims import load_claims, load_truth
-from claimgate.data.splits import load
-from claimgate.evaluate.bootstrap import Array, by_receipt, interval
+from claimgate.data.label_sets import label_sets
+from claimgate.data.splits import copied_test_receipts, load
+from claimgate.evaluate.bootstrap import Array, by_receipt, interval, paired
 from claimgate.evaluate.decisions import Decided, is_correct, is_wrong, reweight, summarize
 from claimgate.extract.base import answers_by_name, pick_method
 from claimgate.extract.strong import gpu_cost, price_entry
@@ -33,6 +34,9 @@ COLUMNS = (
     "Policy", "Automation", "Wrong / automatic payments", "Wrong-payment rate (95% interval)",
     "Overpaid share", "Valid claims completed", "Valid claims rejected", "USD per 1,000 claims",
 )
+# What the differences in valid claims paid are shown for.
+COMPARED = (("cascade", "small_adapter"), ("cascade", "small_adapter_no_threshold"),
+            ("small_adapter", "small_base"))
 VIOLATION_RATES = (0.01, 0.05, 0.10, 0.50)
 Cost = Callable[[Extraction], float]  # USD of one call; NaN when it was not measured
 
@@ -165,6 +169,37 @@ def _share(value: float | None) -> str:
     return "-" if value is None else f"{value:.1%}"
 
 
+def _by_kind(decided: Mapping[str, Sequence[Decided]]) -> list[str]:
+    totals = summarize(decided["all_review"]).claims_by_kind
+    kinds = sorted(totals)
+    lines = ["", "## Wrong payments by kind of claim", "",
+             "| Policy | " + " | ".join(f"{k} (of {totals[k]})" for k in kinds) + " |",
+             "|---|" + "---|" * len(kinds)]
+    for name, rows in decided.items():
+        wrong = summarize(rows).wrong_by_kind
+        lines.append(f"| {name} | " + " | ".join(str(wrong.get(k, 0)) for k in kinds) + " |")
+    return lines
+
+
+def _differences(decided: Mapping[str, Sequence[Decided]]) -> list[str]:
+    """Valid claims paid in full, on the same resampled receipts."""
+    def sums(name: str) -> dict[Hashable, Array]:
+        return by_receipt(
+            decided[name], lambda d: d.outcome.receipt_id,
+            lambda d: (d.truth.kind == "valid" and is_correct(d), d.truth.kind == "valid"))
+
+    lines = []
+    for first, second in COMPARED:
+        if first in decided and second in decided:
+            gap = paired(sums(first), sums(second))
+            lines.append(f"| {first} minus {second} | {gap.point:+.1%} "
+                         f"({gap.low:+.1%} to {gap.high:+.1%}) |")
+    if not lines:
+        return []
+    return ["", "## Difference in valid claims completed", "",
+            "| Policies | Difference (95% interval) |", "|---|---|", *lines]
+
+
 def render(pairs: Pairs, table: Table) -> str:
     """Markdown. Automation always stands next to the wrong payments and the perfect router."""
     receipts = len({c.receipt_id for c, _ in pairs})
@@ -185,6 +220,9 @@ def render(pairs: Pairs, table: Table) -> str:
         spread = interval(sums)
         rate = "-" if s.wrong_pay_rate is None else (
             f"{s.wrong_pay_rate:.1%} ({spread.low:.1%} to {spread.high:.1%})")
+        if s.automatic_payments and not s.wrong_payments:
+            # Resampling can't show how uncertain zero is.
+            rate = f"0.0% (exact: 0.0% to {1 - 0.025 ** (1 / s.automatic_payments):.1%})"
         cost = s.cost_per_1k
         price = "not measured" if cost is None or math.isnan(cost) else f"{cost:.3f}"
         lines.append(
@@ -198,6 +236,7 @@ def render(pairs: Pairs, table: Table) -> str:
         wrong = sum(map(is_wrong, agreed))
         lines += ["", f"Cascade payments accepted because both models agreed: {paid}, "
                   + f"of which wrong: {wrong}."]
+    lines += _by_kind(decided) + _differences(decided)
     lines += [
         "", "## If invalid claims were rarer", "",
         "Automation, then the wrong-payment rate, for assumed shares of invalid claims.", "",
@@ -295,11 +334,35 @@ def replay_part(part: Part, purpose: str | None = None) -> str:
     """The table for the stored claims and extractions of one part."""
     if part not in ("validation", "test"):
         raise ValueError("policies are compared on validation or test claims only")
-    receipts = {e.receipt_id for e in load(part, purpose, "train" if part == "validation" else None)}
-    truth = load_truth(part, settings.CLAIMS_DIR)
-    pairs = [(c, truth[c.claim_id]) for c in load_claims(part, settings.CLAIMS_DIR)
+    examples = load(part, purpose, "train" if part == "validation" else None)
+    sets = list(label_sets(part, examples))
+    receipts = {e.receipt_id for e in examples}
+    if part != "test" and len(sets) == 1:
+        return _replay_set(part, part, receipts)
+    clean = receipts - copied_test_receipts()
+    return "\n".join(
+        f"# {name}, {what}\n\n{_replay_set(part, name, chosen)}"
+        for name in sets
+        for what, chosen in (("all receipts", receipts),
+                             ("without receipts that have a copy elsewhere", clean)))
+
+
+def stored_answers(part: str, name: str, receipts: set[str]) -> dict[str, dict[str, Extraction]]:
+    """Both label sets share the answers on receipts. New photos are only looked up in their own
+    set's file, because the same claim ID can stand for another photo."""
+    found = answers_by_name([settings.EXTRACTIONS_DIR / f"{part}.jsonl"])
+    if name == part:
+        return found
+    own = answers_by_name([settings.EXTRACTIONS_DIR / f"{name}.jsonl"])
+    return {method: {n: e for n, e in rows.items() if n in receipts} | own.get(method, {})
+            for method, rows in found.items()}
+
+
+def _replay_set(part: Part, name: str, receipts: set[str]) -> str:
+    truth = load_truth(name, settings.CLAIMS_DIR)
+    pairs = [(c, truth[c.claim_id]) for c in load_claims(name, settings.CLAIMS_DIR)
              if c.receipt_id in receipts]
-    stored = answers_by_name([settings.EXTRACTIONS_DIR / f"{part}.jsonl"])
+    stored = stored_answers(part, name, receipts)
     full = {n: pick_method(stored, n) for n in ("ocr_rules", "small_base", "small_adapter", "strong")}
     thresholds = {
         "small_base": saved_threshold("small_base", full["small_base"]),

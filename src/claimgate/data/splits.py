@@ -143,6 +143,13 @@ def _repeats(rows: Sequence[Example], others: Sequence[Example]) -> dict[str, st
     return found
 
 
+def copied_test_receipts() -> set[str]:
+    """Test receipts with the contents or the photo of a receipt in another official split."""
+    splits = load_splits()
+    crossing = [*splits.cross_split_near, *splits.cross_split_contents]
+    return {name for pair in crossing for name in pair} & set(splits.test)
+
+
 def make_validation_clean() -> ValidationRepeats:
     """Write data/validation_clean.json once."""
     path = settings.VALIDATION_CLEAN_PATH

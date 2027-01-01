@@ -79,12 +79,14 @@ def data_claims(
     """Write the claims of one part, and their truth in a separate file."""
     _gate()
     from claimgate.data.claims import generate, write_claims
+    from claimgate.data.label_sets import label_sets, photo_folder
     from claimgate.data.splits import load
 
     examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
-    claims = generate(examples, seed=0)
-    write_claims(claims, settings.CLAIMS_DIR, part)
-    typer.echo(f"{len(claims)} claims from {len(examples)} receipts")
+    for name, labelled in label_sets(_part(part), examples).items():
+        claims = generate(labelled, seed=0, image_dir=photo_folder(name))
+        write_claims(claims, settings.CLAIMS_DIR, name)
+        typer.echo(f"{name}: {len(claims)} claims from {len(examples)} receipts")
 
 
 @data_app.command("check-labels")
@@ -128,42 +130,48 @@ def extract(
 ) -> None:
     """Read the receipts of one part. Finished receipts are kept, so it can be resumed."""
     _gate()
-    from claimgate.data.claims import generate
+    from claimgate.data.label_sets import label_sets, new_photos
     from claimgate.data.splits import load
     from claimgate.extract.base import ImageRef, run_all
     from claimgate.extract.methods import build
 
     # Validation keeps only receipts without a copy in train.
     examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
-    images = [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in examples]
+    images = {part: [ImageRef(e.receipt_id, e.image_path, e.sha256) for e in examples]}
     if part != "train":
-        # Making the claims also makes their new photos, each stored under its own name.
-        images += [ImageRef(Path(c.image_path).stem, c.image_path, c.image_sha256)
-                   for c, _ in generate(examples, seed=0) if Path(c.image_path).stem == c.claim_id]
+        for name, labelled in label_sets(_part(part), examples).items():
+            images.setdefault(name, []).extend(new_photos(name, labelled))
     extractor = build(method, adapter)
     if method == "strong":
         from claimgate.extract.strong import check_probe
 
         check_probe(extractor, load("validation"))
-    results = run_all(
-        extractor, images[:limit],
-        settings.EXTRACTIONS_DIR / f"{part}.jsonl",
-        lambda n, e: typer.echo(f"{n} {e.receipt_id} {e.failure} {e.latency_ms / 1000:.1f}s"),
-    )
-    typer.echo(f"{extractor.method}: {len(results)} images")
+    for name, refs in images.items():
+        results = run_all(
+            extractor, refs[:limit],
+            settings.EXTRACTIONS_DIR / f"{name}.jsonl",
+            lambda n, e: typer.echo(f"{n} {e.receipt_id} {e.failure} {e.latency_ms / 1000:.1f}s"),
+        )
+        typer.echo(f"{extractor.method}: {len(results)} images of {name}")
+
+
+def _report(part: str, name: str, text: str) -> None:
+    """Results on the test part are also kept as a file."""
+    typer.echo(text)
+    if part == "test":
+        out = settings.ROOT / "results" / "test" / f"{name}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text.rstrip() + "\n", encoding="utf-8", newline="\n")
+        typer.echo(f"wrote {settings.relative(out)}")
 
 
 @app.command()
 def score(part: PartOption, purpose: PurposeOption = None) -> None:
     """Field scores of every stored method, with intervals that resample receipts."""
     _gate()
-    from claimgate.data.splits import load
-    from claimgate.evaluate.table import method_table
-    from claimgate.extract.base import load_extractions
+    from claimgate.evaluate.table import score_part
 
-    examples = load(_part(part), purpose, clean="train" if part == "validation" else None)
-    stored = load_extractions(settings.EXTRACTIONS_DIR / f"{part}.jsonl")
-    typer.echo(method_table(examples, stored.values()))
+    _report(part, "extraction", score_part(_part(part), purpose))
 
 
 @app.command()
@@ -191,7 +199,7 @@ def replay(part: PartOption, purpose: PurposeOption = None) -> None:
     _gate()
     from claimgate.route.replay import replay_part
 
-    typer.echo(replay_part(_part(part), purpose))
+    _report(part, "policies", replay_part(_part(part), purpose))
 
 
 @app.command()
