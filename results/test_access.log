@@ -12,3 +12,5 @@
 2027-01-01T11:11:37+00:00	final test: small_base reads every photo once
 2027-01-01T11:28:53+00:00	final test: donut reads every photo once, after its files were downloaded again
 2027-01-01T11:33:41+00:00	final test: ocr_rules reads every photo once, after Tesseract was installed again
+2027-01-01T11:56:24+00:00	final test: field scores, once
+2027-01-01T11:56:25+00:00	final test: policies, once
