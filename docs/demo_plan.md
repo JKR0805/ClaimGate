@@ -21,7 +21,7 @@ claims go to a person.
 | 2 | The same photo sent again | Rejected |
 | 3 | A claim above the receipt's total | A person |
 | 4 | One wrong letter in an item's name | A person, although the claim is valid |
-| 5 | The receipt of `cord-test-0043`, in version 1 and version 2 | 16,500,000 paid, then 165,000 |
+| 5 | The receipt of `cord-test-0043`, in version 1 and version 2 | A claim made from the misread label asks for 16,500,000 and is paid. In version 2 the same receipt gives 165,000 |
 | 6 | A forbidden item called harmless | Gets past the rules, if the agent is used |
 
 Examples 4 and 6 show what still goes wrong. A demo with only successes would mislead.

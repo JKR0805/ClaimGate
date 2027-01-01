@@ -28,7 +28,8 @@ are made up.
 ## Version 2: the amount error is fixed
 
 Version 1 read "165000.00" as 16,500,000. Version 2 treats one or two digits at the end as decimals. Nothing else in the rules
-changed. The models were not run again, because their stored answers are the same.
+changed. The models were not run again, because they don't use this code when they read. Only Tesseract's rules do, and its rows in
+`results/test/v2/` reuse version 1's readings, so a fresh run could differ a little.
 
 | On the same claims | Version 1 | Version 2 |
 |---|---|---|
@@ -41,11 +42,12 @@ changed. The models were not run again, because their stored answers are the sam
 
 - **This is not new proof.** The error was found on these receipts, so they can only show that the fix works there. 0 of 57 still
   allows a rate of up to 6.3%, and new receipts would be needed to show more.
-- The other changes: every overpaid claim is now paid the right amount, and the untrained model pays 2 more test claims and 1 more
+- The other changes: every claim paid 100 times too much is now paid the right amount, and the untrained model pays 2 more test claims and 1 more
   validation claim, all correctly.
 - The one wrong payment left with the cascade is the duplicate with a misread total ([failures.md](failures.md)).
-- **The attack results carry over for the engine.** With the agent's stored answers, all 70 cases end the same. In 5 of them an
-  unrelated earlier claim shows other amounts, and the agent itself was not run again.
+- **The attack results carry over for the engine.** With the agent's stored answers, all 70 cases end the same. In 5 of them
+  the claimant's earlier claims look different: in 4 one of them shows other amounts, and in `near-03` they come from other receipts.
+  The agent itself was not run again.
 - The threshold data was used a second time for this, once for each setup, with the same rules as before.
 
 Records: `results/test/v2/`, `results/calibration/v2/`, `data/claims/v2/`. **All other numbers in this report are version 1's.**
