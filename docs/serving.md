@@ -57,6 +57,10 @@ had been seen, so it is a guard for later changes and not independent evidence f
 The adapter and the cascade were calibrated to a 7.5% limit on wrong payments, not the planned 5% (`docs/routing.md`).
 The cascade waits for the test results.
 
+**Correction, 2027-01-01:** these counts use the parser's amounts, which are 100 times too high on two of these receipts.
+By the printed amounts the adapter made 2 wrong payments of 54 and the untrained model none of 32. One more than the stable
+bundle is enough to fail, so **this gate would have stopped the adapter's release** (`docs/final_test.md`).
+
 ## Choices made while building
 
 - **The service's own earlier claims count as history**, from every employee and also while they wait for review.

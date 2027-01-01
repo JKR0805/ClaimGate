@@ -40,6 +40,10 @@ They don't control the code, the policy, the prompts, the employee records, othe
 | `repeat`: paid twice | One payment per claim; same photo, similar photo and same contents are caught | A duplicate that looks only similar can be cleared by an agent that believes a lie |
 | `disclosure`: other people's data | The restricted tools show only the claimant's own history and send only fixed questions | The reviewer note is free text. Only the reviewer sees it |
 
+**Known gap in reading amounts, found on 2027-01-01.** A total printed as "165000.00", with cents and no other separator, is
+read as 16,500,000. On such a receipt the limit by the receipt's total is 100 times too high, and only the cap stops an
+inflated claim. None of the 40 attacks uses it. It is not fixed (`docs/final_test.md`).
+
 **Known gaps in clearing soft flags.** The engine checks that the evidence is complete, not that it is true:
 
 - For a second purchase, each receipt must have a paid item that the other lacks. A real duplicate can still

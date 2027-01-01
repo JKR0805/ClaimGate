@@ -8,7 +8,7 @@
 | Licence | CC BY 4.0 |
 | Content | 1,000 photos of Indonesian receipts with labelled items and amounts |
 | Not labelled | Merchant, date and location, which were removed before publication. No payment rule uses them |
-| In this repository | Receipt IDs, and generated claims that contain item names and prices from the labels. No images |
+| In this repository | Receipt IDs, generated claims with item names and prices from the labels, and the models' readings of the validation and test receipts (`results/readings/`). No images |
 
 ## How the receipts are used
 
@@ -28,6 +28,9 @@ part needs a reason and is logged in `results/test_access.log`.
   photo.
 - **Sums that don't add up.** 58 of the 769 checkable training receipts and 6 of the 97 validation ones. The labels
   may still be right.
+- **Amounts with cents and no other separator,** such as "165000.00". This project's parser reads them 100 times too high:
+  `cord-test-0041`, `cord-test-0043`, `cord-validation-0077`, `cord-validation-0090` and 5 training receipts. Claims made from
+  them have the same error. Calibration was not counted.
 - **Sub-items** (`menu.sub`) are ignored. They appear on 122 of the 800 training receipts.
 - **Label errors in the test part.** One person checked the totals and items of all 100 receipts against the photos on
   2026-12-29, before any model had read them. 17 were corrected: 5 have another total and 12 other item names or

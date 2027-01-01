@@ -1,5 +1,10 @@
 # Routing
 
+> **Correction, 2027-01-01.** The wrong payments on this page are counted with amounts as the parser reads them. It reads
+> "70000.00" as 7,000,000. By the printed amounts, on validation the trained adapter and the cascade each made 2 wrong
+> payments (of 54 and 59), the adapter without checks 2 of 59, the strong model 1 of 55 and the untrained model none.
+> Calibration was not counted again. See [final_test.md](final_test.md#wrong-payments-by-printed-amounts).
+
 How a claim is routed is in `BUILD_SPEC.md` section 5.8. This file records the choices the specification leaves open.
 
 ## Choices made while building (2026-12-29)
@@ -75,7 +80,7 @@ once, on 192 claims from 192 receipts. "Wrong" means more was paid than allowed.
 
 ## Policies on validation
 
-158 claims from 79 clean receipts, 79 of them valid. No policy made a wrong payment.
+158 claims from 79 clean receipts, 79 of them valid. No policy made a wrong payment, by the parser's amounts (see the top of this page).
 
 | Policy | Valid claims paid | Automation | USD per 1,000 claims |
 |---|---|---|---|

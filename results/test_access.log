@@ -15,3 +15,8 @@
 2027-01-01T11:33:41+00:00	final test: ocr_rules reads every photo once, after Tesseract was installed again
 2027-01-01T11:56:24+00:00	final test: field scores, once
 2027-01-01T11:56:25+00:00	final test: policies, once
+2027-01-01T12:10:39+00:00	read the 30 sampled failures for the failure collection
+2027-01-01T12:11:25+00:00	look for totals printed with cents after a parser problem was found
+2027-01-01T12:11:25+00:00	read the 30 sampled failures for the failure collection
+2027-01-01T12:17:02+00:00	recount wrong payments by printed amounts, no model called
+2027-01-01T12:17:26+00:00	recount wrong payments by printed amounts, no model called

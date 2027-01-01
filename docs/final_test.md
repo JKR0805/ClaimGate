@@ -1,5 +1,9 @@
 # The final test
 
+> **Correction, 2027-01-01, after the results.** The tables below show no wrong payment with the original labels. Judged by
+> the amounts printed on the receipts, every policy made one, 100 times too high. See
+> [Wrong payments by printed amounts](#wrong-payments-by-printed-amounts).
+
 **Everything except "What happened in the runs" and "Results" was written and committed before any model in this project read a test receipt.** The test
 labels had been used only to find copies, for the check by hand, and to make the claims.
 
@@ -114,8 +118,8 @@ The same in all four tables:
 
 - **The cascade pays more valid claims than the calibrated small model,** in all four tables. It costs 41% more in the main
   table and 44% to 57% more in the others.
-- **The small model alone made no wrong payment in any table,** with or without its checks. The cascade's only wrong payment
-  came from asking the strong model. That is the price of its gain.
+- **In these tables the small model alone made no wrong payment,** with or without its checks. The cascade's only one here
+  came from asking the strong model. The count by printed amounts below adds to both.
 - **It is not clearly better than the small model without its checks.** All four of those intervals include zero. On these
   claims that policy made no wrong payment either, so the test doesn't show that the checks are needed for safety.
 - **No wrong payment doesn't mean none will happen.** With 63 payments, a rate of up to 5.7% is still possible.
@@ -124,7 +128,7 @@ The same in all four tables:
   test.
 - Without copies, fewer valid claims are paid. Part of the result on all 100 may come from receipts like those in training.
 
-### The one wrong payment
+### The one wrong payment in these tables
 
 `CLM-2893ca3bf57c`, on `cord-test-0033`, with the corrected labels: a duplicate with a new photo, paid by `strong_only` and
 `cascade`. Its own label was not corrected. In the corrected set this receipt got a duplicate,
@@ -140,3 +144,33 @@ and in the original set a claim over the limit. It has a copy elsewhere, so it i
 
 **So a misread total can hide a re-photographed duplicate.** Nothing was changed after this result. A later version could
 send a claim to a person when its items match an earlier claim, even if the totals differ. That would need new test data.
+
+### Wrong payments by printed amounts
+
+Found on 2027-01-01, after the results above were published, while reading photos for [failures.md](failures.md).
+
+**The amount parser reads "165000.00" as 16,500,000.** It removes the cents only if the number has another separator.
+Claims, correct answers and readings all use it, so the tables above can't show the error.
+
+`pilots/recount_printed.py` counts again. It changes no claim, reading or decision. On the receipts whose labelled total is
+printed this way (`cord-test-0041` and `cord-test-0043`) it divides the allowed amount by 100.
+
+| Wrong / automatic payments | Original, 100 | Original, 71 | Corrected, 100 | Corrected, 71 |
+|---|---|---|---|---|
+| `small_base` | 1 / 33 | 0 / 17 | 1 / 33 | 0 / 19 |
+| `small_adapter` | 1 / 57 (0.0% to 9.4%) | 0 / 35 | 1 / 57 | 0 / 37 |
+| `small_adapter_no_threshold` | 1 / 60 | 0 / 38 | 1 / 62 | 0 / 41 |
+| `strong_only` | 1 / 58 | 0 / 36 | 3 / 61 | 1 / 41 |
+| `cascade` | 1 / 63 (0.0% to 8.5%) | 0 / 39 | 3 / 67 (0.9% to 12.5%) | 1 / 44 |
+
+- **In the main table it is the same payment for every policy:** `CLM-ad755a0ca26f`, a valid claim on `cord-test-0043`.
+  Rp 16,500,000 was paid on a receipt for Rp 165,000.
+- So each policy pays one valid claim fewer correctly: 60.9% instead of 62.0% for `small_adapter`, 67.4% instead of 68.5%
+  for `cascade`. The differences between the policies in the main table stay the same.
+- **The claim has the same mistake,** because the generator made it from the label. A person would claim 165,000 and be paid
+  that. The real danger is a claim far above the receipt, which only the policy's limit would stop.
+- **The effect on calibration is not known.** That data is only for setting the threshold, so it was not counted. The 7.5%
+  limit therefore holds only for amounts as the parser reads them.
+- **The parser was not changed.** It decides what the engine pays, so a fix is a new version and needs new test receipts.
+
+All counts and claims: `results/test/printed_amounts.md`.
