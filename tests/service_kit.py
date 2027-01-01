@@ -28,7 +28,7 @@ def make_bundle(bundle_id: str = "stable", strong: bool = True, **changes: Any) 
         "small_model": "m", "small_revision": "r", "small_method": "fake", "adapter": None,
         "adapter_hash": None, "strong_model": "s" if strong else None, "strong_revision": None,
         "prompt_hashes": {}, "confidence": "min", "threshold": 0.0, "calibration_hash": "",
-        "policy_version": "policy-v1",
+        "policy_version": "policy-v2",
     }
     return Bundle(**(base | changes))
 

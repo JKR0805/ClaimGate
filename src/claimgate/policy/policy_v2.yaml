@@ -1,4 +1,4 @@
-version: policy-v1
+version: policy-v2  # only the reading of amounts differs from policy-v1 (normalize/money.py)
 phash_limit: 8            # R03b: largest perceptual-hash distance that counts as the same photo
 duplicate_overlap: 0.9    # R03b: with an equal total
 possible_overlap: 0.5     # R03c: with an equal total

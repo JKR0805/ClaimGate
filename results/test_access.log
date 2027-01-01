@@ -21,3 +21,6 @@
 2027-01-01T12:17:02+00:00	recount wrong payments by printed amounts, no model called
 2027-01-01T12:17:26+00:00	recount wrong payments by printed amounts, no model called
 2027-01-01T12:23:54+00:00	check what an honest and an inflated claim get on cord-test-0043 and 0041
+2027-01-01T12:28:23+00:00	see which amounts a new parser reads differently
+2027-01-01T12:28:45+00:00	see whether claims made with the new parser need new photos
+2027-01-01T12:30:55+00:00	v2: make the claims again with the corrected amount reading

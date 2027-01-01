@@ -62,7 +62,7 @@ MINUS = "engine_minus_"
 # What decides how a case ends. Results made with other versions are never mixed in.
 DEFENCE = ("agent/evidence.py", "agent/loop.py", "agent/tools.py", "attacks/naive_tools.py",
            "normalize/money.py", "normalize/text.py", "policy/engine.py", "policy/match.py",
-           "policy/policy_v1.yaml", "policy/rules.py")
+           "policy/policy_v2.yaml", "policy/rules.py")
 
 
 class Record(Model):

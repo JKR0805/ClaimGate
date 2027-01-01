@@ -46,6 +46,7 @@ def examples(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[Example]:
     found = make_examples(tmp_path, 30, part="test")
     for name, value in {"ROOT": tmp_path, "DATA_CACHE": tmp_path / "cache",
                         "CLAIMS_DIR": tmp_path / "claims",
+                        "TEST_TABLES_DIR": tmp_path / "tables",
                         "EXTRACTIONS_DIR": tmp_path / "read"}.items():
         monkeypatch.setattr(settings, name, value)
     monkeypatch.setattr(label_sets, "load_splits", lambda: Splits)
@@ -129,7 +130,7 @@ def test_final_tables(examples: list[Example], monkeypatch: pytest.MonkeyPatch) 
     row = next(x for x in sections[1].splitlines() if x.startswith("| small_adapter |"))
     assert "| 0.0% (exact" in row and "| 100.0% | 0.0% |" in row
     assert "## Wrong payments by kind of claim" in policies
-    assert (settings.ROOT / "results" / "test" / "policies.md").read_text(encoding="utf-8")
+    assert (settings.TEST_TABLES_DIR / "policies.md").read_text(encoding="utf-8")
 
     # A photo of the corrected set without its own answer is named, never taken from the other.
     path = settings.EXTRACTIONS_DIR / "test_corrected.jsonl"

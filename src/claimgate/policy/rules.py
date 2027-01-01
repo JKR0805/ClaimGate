@@ -33,7 +33,7 @@ class Rule(NamedTuple):
 
 
 @lru_cache
-def load_policy(name: str = "policy_v1") -> PolicyConfig:
+def load_policy(name: str = "policy_v2") -> PolicyConfig:
     path = Path(__file__).with_name(f"{name}.yaml")
     return PolicyConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
 

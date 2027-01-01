@@ -1,0 +1,71 @@
+{
+ "policy": "small_base",
+ "small_method": "small_base",
+ "strong_method": null,
+ "kind": "min",
+ "policy_version": "policy-v2",
+ "splits_hash": "99534ef094e72256dbf0925834a2bdc1b90316c65966ec0629c119bd78048cd8",
+ "receipts": 70,
+ "order": [
+  {
+   "threshold": 0.622433,
+   "payments": 15,
+   "wrong": 0,
+   "p": 0.4632912301597534
+  },
+  {
+   "threshold": 0.561691,
+   "payments": 15,
+   "wrong": 0,
+   "p": 0.4632912301597534
+  },
+  {
+   "threshold": 0.0,
+   "payments": 15,
+   "wrong": 0,
+   "p": 0.4632912301597534
+  },
+  {
+   "threshold": 0.67913,
+   "payments": 13,
+   "wrong": 0,
+   "p": 0.5133420832795051
+  },
+  {
+   "threshold": 0.886139,
+   "payments": 12,
+   "wrong": 0,
+   "p": 0.540360087662637
+  },
+  {
+   "threshold": 0.820278,
+   "payments": 12,
+   "wrong": 0,
+   "p": 0.540360087662637
+  },
+  {
+   "threshold": 0.971382,
+   "payments": 9,
+   "wrong": 0,
+   "p": 0.6302494097246094
+  },
+  {
+   "threshold": 0.953773,
+   "payments": 9,
+   "wrong": 0,
+   "p": 0.6302494097246094
+  },
+  {
+   "threshold": 0.989731,
+   "payments": 5,
+   "wrong": 0,
+   "p": 0.7737809375
+  },
+  {
+   "threshold": 0.994811,
+   "payments": 1,
+   "wrong": 0,
+   "p": 0.95
+  }
+ ]
+}

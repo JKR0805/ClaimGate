@@ -35,7 +35,7 @@ def place(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for policy, method in (("small_base", "small_base"),
                            ("small_adapter", f"small_adapter:{adapter_hash(adapter)[:12]}")):
         about = {"policy": policy, "small_method": method, "strong_method": None, "kind": "min",
-                 "policy_version": "policy-v1"}
+                 "policy_version": "policy-v2"}
         order = folder / f"{policy}.order.json"
         order.write_text(json.dumps(about))
         (folder / f"{policy}.json").write_text(json.dumps(

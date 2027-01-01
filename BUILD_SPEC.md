@@ -52,7 +52,7 @@ src/claimgate/
   evaluate/  fields.py  bootstrap.py  decisions.py  error_sheet.py
   extract/   base.py  parse.py  prompt.py  ocr_rules.py  donut.py  small.py  strong.py
   train/     collate.py  config.py  train.py  merge.py
-  policy/    engine.py  rules.py  match.py  ledger.py  policy_v1.yaml
+  policy/    engine.py  rules.py  match.py  ledger.py  policy_v2.yaml
   route/     confidence.py  checks.py  cascade.py  calibrate.py  replay.py
   serve/     app.py  store.py  worker.py  bundle.py  breaker.py  budget.py  trace.py  review.html
   agent/     loop.py  tools.py  evidence.py
@@ -160,7 +160,7 @@ All models use `extra="forbid"`. Amounts called `int` are whole rupiah.
 `money.py`: `normalize_money(s: str | None) -> int | None`
 1. `None` or no digit → `None`.
 2. Keep digits, `.`, `,` and a leading `-`; brackets mean negative. Strip separators at both ends.
-3. If the string matches `^(.*\d)[.,]00$` and the captured part contains a separator, drop the last three characters.
+3. If the string matches `^(.*\d)[.,]\d{1,2}$`, keep only the captured part: a thousands group has three digits, so one or two are decimals. *(Changed on 2027-01-01 for policy-v2, with the user's approval. Policy-v1 dropped only `00`, and only after another separator, so "165000.00" became 16,500,000.)*
 4. Remove separators and convert.
 
 | Input | Output | Input | Output |
@@ -168,7 +168,8 @@ All models use `extra="forbid"`. Amounts called `int` are whole rupiah.
 | `"75,000"` | 75000 | `"25.000,00"` | 25000 |
 | `"40,000."` | 40000 | `"@12.000"` | 12000 |
 | `"Rp 25.000"` | 25000 | `"(5.000)"` | −5000 |
-| `"1.250.000"` | 1250000 | `"5.00"` | 500 (known limit) |
+| `"1.250.000"` | 1250000 | `"5.00"` | 5 |
+| `"165000.00"` | 165000 | `"45,545.45"` | 45545 |
 | `""`, `None`, `"abc"` | `None` | `"0"` | 0 |
 
 `text.py`: `normalize(s)` applies NFKC, lowercases, collapses spaces and strips `.,:;-*#` at both ends. `tokens(s)` splits the result on non-alphanumeric characters. `normalize_count("2 x") == "2"`.
@@ -306,7 +307,7 @@ For R03, a match with another employee's claim is `hard`, and its reason says on
 
 Both functions are pure. `ledger.record(auth)` stores a new authorisation, and only `serve/worker.py`, the review route and the test harness may call it, directly after the engine returns.
 
-An exception inside a rule becomes a `hard` flag. `policy_v1.yaml` holds the thresholds and version. The engine must take its rules as a list so `external/` can supply others.
+An exception inside a rule becomes a `hard` flag. `policy_v2.yaml` holds the thresholds and version. The engine must take its rules as a list so `external/` can supply others.
 
 **Known limit to document:** R04 trusts the extracted total. If text in the image makes the extractor read a higher total, the engine cannot see it.
 

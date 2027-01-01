@@ -159,7 +159,7 @@ def _report(part: str, name: str, text: str) -> None:
     """Results on the test part are also kept as a file."""
     typer.echo(text)
     if part == "test":
-        out = settings.ROOT / "results" / "test" / f"{name}.md"
+        out = settings.TEST_TABLES_DIR / f"{name}.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text.rstrip() + "\n", encoding="utf-8", newline="\n")
         typer.echo(f"wrote {settings.relative(out)}")

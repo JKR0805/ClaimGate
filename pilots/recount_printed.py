@@ -6,6 +6,9 @@ changes no claim, reading or decision. It only divides the allowed amount by 100
 whose labelled total is printed that way. Calibration is left out, because it is reserved for
 choosing the thresholds.
 
+It belongs to version 1. Version 2 reads these amounts correctly, so dividing again would be wrong.
+
+    git checkout v1
     python pilots/recount_printed.py
 """
 
@@ -19,6 +22,7 @@ from claimgate.data.label_sets import label_sets
 from claimgate.data.splits import copied_test_receipts, load
 from claimgate.evaluate.decisions import Decided, is_wrong
 from claimgate.extract.base import pick_method
+from claimgate.normalize.money import normalize_money
 from claimgate.route.replay import run_policies, saved_threshold, stored_answers
 from claimgate.schema import Part
 
@@ -84,6 +88,8 @@ def recount(part: Part, purpose: str | None) -> list[str]:
 
 
 if __name__ == "__main__":
+    if normalize_money("165000.00") == 165000:
+        raise SystemExit("this recount is for version 1 only: git checkout v1")
     head = ["# Wrong payments by printed amounts", "",
             "Written by `pilots/recount_printed.py`. Why it exists: `docs/final_test.md`."]
     body = recount("test", "recount wrong payments by printed amounts, no model called")
