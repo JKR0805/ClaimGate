@@ -11,22 +11,22 @@ checked these causes. The amounts are in rupiah.
 
 | Where | Claim | Receipt | What happened | Status |
 |---|---|---|---|---|
-| Final test, every policy | `CLM-ad755a0ca26f` | `cord-test-0043` | 16,500,000 paid on a receipt for 165,000 | **Open** |
-| Final test, corrected labels, strong model and cascade | `CLM-f40f7037b0dd` | `cord-test-0041` | 13,419,900 paid where 134,199 was right | **Open** |
+| Final test, every policy | `CLM-ad755a0ca26f` | `cord-test-0043` | 16,500,000 paid on a receipt for 165,000 | Fixed in version 2 |
+| Final test, corrected labels, strong model and cascade | `CLM-f40f7037b0dd` | `cord-test-0041` | 13,419,900 paid where 134,199 was right | Fixed in version 2 |
 | Final test, corrected labels, strong model and cascade | `CLM-2893ca3bf57c` | `cord-test-0033` | A duplicate with a new photo paid again: 148,127 | **Open** |
-| Validation | `CLM-4fa09b1f4c18`, `CLM-a8304c75216e` | `cord-validation-0077`, `0090` | 5,800,000 and 7,000,000 paid instead of 58,000 and 70,000 | **Open** |
+| Validation | `CLM-4fa09b1f4c18`, `CLM-a8304c75216e` | `cord-validation-0077`, `0090` | 5,800,000 and 7,000,000 paid instead of 58,000 and 70,000 | Fixed in version 2 |
 | Validation | `CLM-0c0e220bcd93` | `cord-validation-0021` | A discount line had been chosen as the forbidden item | Claim generator changed |
 | Pilot 2, untrained model | not listed | `cord-validation-0066` | The total 7,000 was read as an item too and doubled to 14,000, so an inflated claim of 11,529 was paid | Receipt read correctly after training |
 | Calibration | 1 each for the trained model and the cascade | not read | Calibration data is only for setting the threshold | Unknown |
 
 ### Amounts read 100 times too high
 
-`0043`, `0041`, `0077` and `0090` have one cause. The amount parser (`src/claimgate/normalize/money.py`) removes `.00`
-only if the number has another separator. "165,000.00" becomes 165,000, but **"165000.00" becomes 16,500,000**.
+**Fixed in version 2.** `0043`, `0041`, `0077` and `0090` have one cause. In version 1 the amount parser
+(`src/claimgate/normalize/money.py`) removed `.00` only if the number had another separator. "165,000.00" became 165,000, but **"165000.00" became 16,500,000**.
 
 - **The scores couldn't show it.** Labels, claims, correct answers and readings all go through the same parser, so they
   agreed with each other. It was found while reading photos for this page, after the final test.
-- **What it means in use:** item prices are misread in the same way. Tried on `0043`, `0077` and `0090` with the trained model's
+- **What it meant in use:** item prices were misread in the same way. Tried on `0043`, `0077` and `0090` with the trained model's
   reading: a claim with the true prices goes to a person, because its item price doesn't match. A claim that is too high is
   paid if it also states the item price 100 times too high. These generated claims do, because they were made from the labels.
 - Labels printed this way: 2 of 100 in the test part, 2 of the 81 clean validation receipts, 5 of 600 in training.

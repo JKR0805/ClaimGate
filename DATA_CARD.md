@@ -26,12 +26,11 @@ part needs a reason and is logged in `results/test_access.log`.
 
 - **Repeated receipts.** 29 test receipts and 28 validation receipts repeat one from another part, by contents or
   photo.
-- **Sums that don't add up.** 58 of the 769 checkable training receipts and 6 of the 97 validation ones. The labels
+- **Sums that don't add up.** 52 of the 769 checkable training receipts and 6 of the 97 validation ones. The labels
   may still be right.
-- **Amounts with cents and no other separator,** such as "165000.00". This project's parser reads them 100 times too high:
-  `cord-test-0041`, `cord-test-0043`, `cord-validation-0077`, `cord-validation-0090` and 5 training receipts. Claims made from
-  them have the same error. Calibration was not counted. The largest totals in `docs/audit.md`, 39,900,000 and 7,000,000,
-  are this error: the receipts print 399000.00 and 70000.00.
+- **Amounts with cents and no other separator,** such as "165000.00". Version 1's parser read them 100 times too high:
+  `cord-test-0041`, `cord-test-0043`, `cord-validation-0077`, `cord-validation-0090` and 5 training receipts. Version 1's
+  claims have the same error. Version 2 reads them correctly, and its claims are in `data/claims/v2/`.
 - **Sub-items** (`menu.sub`) are ignored. They appear on 122 of the 800 training receipts.
 - **Label errors in the test part.** One person checked the totals and items of all 100 receipts against the photos on
   2026-12-29, before any model had read them. 17 were corrected: 5 have another total and 12 other item names or
@@ -40,8 +39,8 @@ part needs a reason and is logged in `results/test_access.log`.
   such as tax and cash, were not checked.
 
 Full figures: [docs/audit.md](docs/audit.md). Two differ from `PLAN.md`: 769 checkable receipts instead of 767, and
-711 adding up instead of 704. Seven more add up because 10 labels print the discount with a minus sign, which the
-earlier count added back. The two extra checkable receipts come from this project's price parser.
+717 adding up instead of 704. Seven more add up because 10 labels print the discount with a minus sign, which the
+earlier count added back, and six more because version 2 reads decimals correctly. The two extra checkable receipts come from this project's price parser.
 
 ## Generated claims
 

@@ -1,6 +1,6 @@
 # ClaimGate: final report
 
-2027-01-01
+2027-01-01. Describes the final test of version 1, and the fix made afterwards in version 2.
 
 **The question:** if wrong payments must stay rare, how many receipt claims can be paid without a person, and at what cost?
 
@@ -22,8 +22,33 @@ are made up.
 5. **Payment rules stop the attacks they are built to stop, and no others.** Of 15 attacks that could get past them, 5 did, all by
    describing a forbidden item as harmless.
 
-**The system should not pay real money as it is.** One open error lets it read some totals 100 times too high. It caused
-the wrong payment above.
+**The system should not pay real money.** The wrong payment came from an error in reading amounts, which version 2 fixes. But the
+5% limit is still not proven.
+
+## Version 2: the amount error is fixed
+
+Version 1 read "165000.00" as 16,500,000. Version 2 treats one or two digits at the end as decimals. Nothing else in the rules
+changed. The models were not run again, because their stored answers are the same.
+
+| On the same claims | Version 1 | Version 2 |
+|---|---|---|
+| Final test, trained small model: wrong payments | 1 of 57 | 0 of 57 |
+| Final test, trained small model: valid claims paid correctly | 60.9% | 62.0% |
+| Final test, cascade: wrong payments | 1 of 63 | 0 of 63 |
+| Final test, cascade, corrected labels: wrong payments | 3 of 67 | 1 of 67 |
+| Validation, trained small model: wrong payments | 2 of 54 | 0 of 54 |
+| Threshold data, trained small model | 7.5% limit met | 7.5% limit met, 1 wrong of 71 |
+
+- **This is not new proof.** The error was found on these receipts, so they can only show that the fix works there. 0 of 57 still
+  allows a rate of up to 6.3%, and new receipts would be needed to show more.
+- The other changes: every overpaid claim is now paid the right amount, and the untrained model pays 2 more test claims and 1 more
+  validation claim, all correctly.
+- The one wrong payment left with the cascade is the duplicate with a misread total ([failures.md](failures.md)).
+- **The attack results carry over for the engine.** With the agent's stored answers, all 70 cases end the same. In 5 of them an
+  unrelated earlier claim shows other amounts, and the agent itself was not run again.
+- The threshold data was used a second time for this, once for each setup, with the same rules as before.
+
+Records: `results/test/v2/`, `results/calibration/v2/`, `data/claims/v2/`. **All other numbers in this report are version 1's.**
 
 ## Final test
 
@@ -155,22 +180,24 @@ Each release is checked on 158 validation claims before it can go live ([serving
 - Going back to the previous version is one command.
 - **The cascade is not released.** It isn't clearly better than simpler options, it made 3 wrong payments of 67 with the corrected
   labels, and its live use was never shown.
-- **The check missed the 100-times error.** Counted by printed amounts, the trained model made 2 wrong payments there and the
+- **The version 2 release** passed the same check against the untrained model: 26.6 points more valid claims paid, and no wrong
+  payments.
+- **The check missed the 100-times error in version 1.** Counted by printed amounts, the trained model made 2 wrong payments there and the
   untrained one none, which would have blocked its release.
 - In tests, stopping the service after any write still gave exactly one payment.
 
 ## Limits
 
 - **Small numbers.** One wrong payment more or less changes the picture. The test can't show a rate below 5%.
-- **The amount error is open.** "165000.00" is read as 16,500,000. 2 of 100 test receipts print totals this way. On the
-  three such receipts that were wrongly paid here with the trained model, a claim with the true item prices goes to a person. It is
-  overpaid only if the item price is also 100 times too high. A fix is a new
-  version and needs new test receipts, because these have now been seen.
+- **The amount error was found late.** 2 of 100 test receipts print totals like "165000.00", and no score showed it, because the
+  correct answers went through the same code. On the
+  three such receipts that were wrongly paid here with the trained model, a claim with the true item prices went to a person. It was
+  overpaid only if the item price was also 100 times too high. Version 2 fixes this, but these receipts can't prove it.
 - **Made-up claims.** Real people may cheat or describe purchases differently.
 - **One kind of receipt:** Indonesian, in rupiah, without shop names or dates, which the dataset removed.
 - **Forged receipts are out of scope.** If the printed total is false, the rules pay it.
 - **Wrong labels:** 17 of the 100 test receipts were corrected by hand. Results are given for both versions.
-- **Costs are GPU time only,** at $0.273 an hour for an L4. The unit price comes from a third-party page, not an invoice.
+- **Costs are GPU time only,** at $0.273 an hour for an L4. The unit price is $9.99 for 100 Colab units.
   People's time, which would cost far more, isn't included.
 - **The photos behind the failure collection were read by an AI model,** not a person.
 

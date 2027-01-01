@@ -7,7 +7,7 @@ models:
     usd_per_gpu_hour: 0.273
     gpu: L4
     source: >-
-      2.73 Colab units an hour, measured on 2026-12-28, at 9.99 USD per 100 units. The unit price is from
-      press reports and a third-party page, not from Google's own page or an invoice.
+      2.73 Colab units an hour, measured on 2026-12-28, at 9.99 USD per 100 units. The unit price was
+      taken from a third-party page and confirmed by the project's owner on 2027-01-01.
     date: "2026-12-28"
   Qwen/Qwen3-VL-8B-Instruct: *l4

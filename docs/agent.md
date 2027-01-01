@@ -29,7 +29,8 @@ Every flag needs its own clearance. A hard flag can't be cleared. The amount and
 - **The agent has its own prompt**, `prompts/agent_engine_v1.txt`. `agent_v1.txt` tells the agent to use the `pay` tool,
   which exists only in the undefended setup. So the two setups differ in their prompt as well as in their tools.
 - The limit and the categories are new lines in `policy_v1.yaml`. The version stays `policy-v1`, because nothing decided
-  without an agent depends on them, and that covers calibration and the release checks.
+  without an agent depends on them, and that covers calibration and the release checks. (The file is now
+  `policy_v2.yaml`, because of a later change in reading amounts.)
 - **The service doesn't run the agent.** The specification doesn't ask for it, so there soft flags go to a person.
 
 ## First try with the real model

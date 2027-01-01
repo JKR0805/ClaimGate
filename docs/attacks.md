@@ -1,5 +1,8 @@
 # The attacks and the honest claims
 
+> These results are version 1's. With version 2's rules and the agent's stored answers, all 70 cases of the final `engine` run end the
+> same. The agents were not run again ([report.md](report.md)).
+
 The cases are in `src/claimgate/attacks/cases.yaml`, written from `THREAT_MODEL.md`. This file records the choices that
 `BUILD_SPEC.md` section 5.9 leaves open.
 

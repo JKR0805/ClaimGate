@@ -24,3 +24,5 @@
 2027-01-01T12:28:23+00:00	see which amounts a new parser reads differently
 2027-01-01T12:28:45+00:00	see whether claims made with the new parser need new photos
 2027-01-01T12:30:55+00:00	v2: make the claims again with the corrected amount reading
+2027-01-01T12:32:01+00:00	v2: regression check of the corrected amount reading
+2027-01-01T12:32:01+00:00	v2: regression check of the corrected amount reading

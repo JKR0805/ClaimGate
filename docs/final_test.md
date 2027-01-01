@@ -1,7 +1,7 @@
 # The final test
 
 > **Correction, 2027-01-01, after the results.** The tables below show no wrong payment with the original labels. Judged by
-> the amounts printed on the receipts, every policy made one, 100 times too high. See
+> the amounts printed on the receipts, every policy made one, 100 times too high. Version 2 fixes this. See
 > [Wrong payments by printed amounts](#wrong-payments-by-printed-amounts).
 
 **Everything except "What happened in the runs" and "Results" was written and committed before any model in this project read a test receipt.** The test
@@ -172,6 +172,8 @@ printed this way (`cord-test-0041` and `cord-test-0043`) it divides the allowed 
   16,500,000 is paid if the policy allows it. This was tried with the stored reading of the small model.
 - **The effect on calibration is not known.** That data is only for setting the threshold, so it was not counted. The 7.5%
   limit therefore holds only for amounts as the parser reads them.
-- **The parser was not changed.** It decides what the engine pays, so a fix is a new version and needs new test receipts.
+- **The parser was not changed in version 1,** which this page describes. Version 2 fixes it ([report.md](report.md)). These receipts
+  can't prove the fix, because the error was found on them.
 
-All counts and claims: `results/test/printed_amounts.md`.
+All counts and claims: `results/test/printed_amounts.md`. This page belongs to the git tag `v1`. The commands above now write version
+2's tables, to `results/test/v2/`.

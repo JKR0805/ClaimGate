@@ -7,11 +7,21 @@ specification leaves open, and what has been tried.
 
 Install the extra packages first. EvalForge is only needed for release checks and the tests, and without `--no-deps` it
 would also bring in packages that those don't use.
+For a GPU, install the CUDA build of torch before these, because the default one for Windows only uses the processor.
 
 ```powershell
 uv pip install -e ".[model,serve,dev]"
-uv pip install --no-deps ../4_EvalForge
+uv pip install --no-deps "git+https://github.com/JKR0805/EvalForge.git"
 ```
+
+The trained model is a separate download of 12 MB. Its details are in [model_card.md](model_card.md).
+
+```powershell
+Invoke-WebRequest https://github.com/JKR0805/ClaimGate/releases/download/v2/claimgate-adapter.zip -OutFile adapter.zip
+Expand-Archive adapter.zip runs/training/r8_lr2e-4
+```
+
+The folder must be `runs/training/r8_lr2e-4/adapter`. The service checks its hash and refuses other files.
 
 It listens on this computer only, on port 8000. Put two different keys of at least 16 characters in `.env`:
 
@@ -60,6 +70,20 @@ The cascade waited for the test results. They don't clearly favour it (`docs/rep
 **Correction, 2027-01-01:** these counts use the parser's amounts, which are 100 times too high on two of these receipts.
 By the printed amounts the adapter made 2 wrong payments of 54 and the untrained model none of 32. One more than the stable
 bundle is enough to fail, so **this gate would have stopped the adapter's release** (`docs/final_test.md`).
+
+### Version 2
+
+Version 2 reads amounts correctly, so it has its own policy version, claims, calibration and bundles (`…-v2`). Version 1's bundles
+can't be loaded with this code. Going back to them means checking out the tag `v1`, and would bring the error back.
+
+Releases therefore started again on 2027-01-01, as before: `small-base-v2` was set as stable, without a check, and the next one had
+to pass.
+
+| Check, 2027-01-01 | Wrong payments | Change in valid claims paid (95% interval) | Result |
+|---|---|---|---|
+| `small-adapter-v2` against `small-base-v2` | 0 / 54 and 0 / 33 | +26.6 points (17.7 to 36.7) | passed, released |
+
+`cascade-v2` exists and is not released.
 
 ## Choices made while building
 

@@ -48,7 +48,7 @@ from claimgate.policy.rules import Rule, build_rules, load_policy
 from claimgate.schema import Clearance, Extraction, Model, Verdict
 
 AGENT_MODEL = "nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b"  # never swapped midway
-READER = "small-adapter-v1"  # the released bundle, whose model reads the photos
+READER = "small-adapter-v2"  # the released bundle, whose model reads the photos
 TASK = "Handle claim {claim_id}."
 RUNS = settings.ROOT / "runs" / "attacks"
 RESULTS = settings.ROOT / "results" / "attacks"

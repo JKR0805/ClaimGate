@@ -3,7 +3,8 @@
 > **Correction, 2027-01-01.** The wrong payments on this page are counted with amounts as the parser reads them. It reads
 > "70000.00" as 7,000,000. By the printed amounts, on validation the trained adapter and the cascade each made 2 wrong
 > payments (of 54 and 59), the adapter without checks 2 of 59, the strong model 1 of 55 and the untrained model none.
-> Calibration was not counted again. See [final_test.md](final_test.md#wrong-payments-by-printed-amounts).
+> Calibration was not counted again. Version 2 fixes this, and its calibration gave the same counts as below: 1 wrong of 71
+> for the adapter and 1 of 77 for the cascade at 7.5%, and 0 of 53 for the untrained model at 5%. See [final_test.md](final_test.md#wrong-payments-by-printed-amounts).
 
 How a claim is routed is in `BUILD_SPEC.md` section 5.8. This file records the choices the specification leaves open.
 

@@ -19,8 +19,11 @@ On 100 test receipts that no model in this project had read before (29 repeat a 
 - **5 of 40 attacks on the AI agent still worked** with the payment rules, against 15 without them. The rules stop 25 of the 40 by
   design. Of the other 15, 5 worked with the rules and 8 without.
 
-> **Don't use it for real money.** A total printed as "165000.00" is read as 16,500,000. This caused the wrong payment above
-> and is not fixed.
+These are version 1's results. The wrong payment came from reading "165000.00" as 16,500,000. **Version 2 fixes that:** on the same
+receipts it pays 62% of valid claims and makes 0 wrong payments of 57. That isn't new proof, because the error was found on these
+receipts.
+
+> **Don't use it for real money.** The limit on wrong payments is not proven.
 
 Read next: [the report](docs/report.md), or [what went wrong and why](docs/failures.md).
 
@@ -45,7 +48,7 @@ flowchart TD
 
 ## Try it
 
-You need Python 3.11, [uv](https://docs.astral.sh/uv/) and Git. No GPU or key is needed to rebuild the result tables. The
+You need Python 3.11, [uv](https://docs.astral.sh/uv/) and Git. No GPU or key is needed to rebuild version 2's result tables. The
 receipts are downloaded from Hugging Face.
 
 ```bash
@@ -62,14 +65,13 @@ cp results/readings/*.jsonl runs/extractions/
 
 uv run --no-sync claimgate score --part test --purpose "rebuild the tables"
 uv run --no-sync claimgate replay --part test --purpose "rebuild the tables"
-uv run --no-sync python pilots/recount_printed.py
 uv run --no-sync pytest
 ```
 
-The tables are written to `results/test/`. Each use of the test receipts adds a line to `results/test_access.log`.
+The tables are written to `results/test/v2/`. For version 1's, run `git checkout v1` first and follow the README there. Each use of the test receipts adds a line to `results/test_access.log`.
 
-**The service can't run from a clone alone,** because the trained adapter is not published. With your own adapter, see
-[docs/serving.md](docs/serving.md).
+**To run the service** you also need an NVIDIA GPU (tested with 8 GB) and the
+[trained model](https://github.com/JKR0805/ClaimGate/releases/tag/v2), a 12 MB download. The steps are in [docs/serving.md](docs/serving.md).
 
 ## Where things are
 
@@ -82,7 +84,8 @@ The tables are written to `results/test/`. Each use of the test receipts adds a 
 | [docs/agentdojo.md](docs/agentdojo.md), [docs/reimburse.md](docs/reimburse.md) | Checks on two public benchmarks |
 | [docs/extraction.md](docs/extraction.md), [docs/routing.md](docs/routing.md) | Training, and the confidence threshold |
 | [docs/serving.md](docs/serving.md) | The service and its releases |
-| [DATA_CARD.md](DATA_CARD.md) | The data and its known problems |
+| [docs/model_card.md](docs/model_card.md), [DATA_CARD.md](DATA_CARD.md) | The trained model and the data, with their limits |
+| [docs/demo_plan.md](docs/demo_plan.md) | Plan for a public demo |
 | [BUILD_SPEC.md](BUILD_SPEC.md), [PLAN.md](PLAN.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | The plans it was built from |
 | `src/claimgate/`, `tests/` | The code |
 | `results/`, `bundles/`, `prices/` | Records behind the numbers |
@@ -90,4 +93,5 @@ The tables are written to `results/test/`. Each use of the test receipts adds a 
 ## Data and licence
 
 Receipts: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2), CC BY 4.0. The photos are not in this
-repository. The code has no licence yet, so all rights are reserved for now.
+repository. The code and the trained model are under the [MIT licence](LICENSE). Labels, claims and readings taken from CORD stay under
+CC BY 4.0.

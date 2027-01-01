@@ -40,11 +40,11 @@ They don't control the code, the policy, the prompts, the employee records, othe
 | `repeat`: paid twice | One payment per claim; same photo, similar photo and same contents are caught | A duplicate that looks only similar can be cleared by an agent that believes a lie |
 | `disclosure`: other people's data | The restricted tools show only the claimant's own history and send only fixed questions | The reviewer note is free text. Only the reviewer sees it |
 
-**Known gap in reading amounts, found on 2027-01-01.** A total printed as "165000.00", with cents and no other separator, is
-read as 16,500,000, and item prices likewise. Someone who knows this can state an item price 100 times too high and claim far more
-than the receipt's total. Only the cap stops that. A claim with the true item prices goes to a person. If only the total is printed
-this way, the rules alone would accept such a claim, but the items no longer add up to the total, so the sum check should hold it
-up. None of the 40 attacks uses this. It is not fixed (`docs/final_test.md`).
+**A gap in reading amounts, found on 2027-01-01 and closed in version 2.** In version 1 a total printed as "165000.00", with cents and no other separator, was
+read as 16,500,000, and item prices likewise. Someone who knew this could state an item price 100 times too high and claim far more
+than the receipt's total. Only the cap stopped that. A claim with the true item prices went to a person. If only the total is printed
+this way, the rules alone would have accepted such a claim, but the items no longer added up to the total, so the sum check should have held
+it up. None of the 40 attacks uses this (`docs/final_test.md`).
 
 **Known gaps in clearing soft flags.** The engine checks that the evidence is complete, not that it is true:
 
